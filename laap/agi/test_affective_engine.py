@@ -1,6 +1,7 @@
 try:
     import numpy as np
 except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
     import laap.agi.numpy_fallback as np
 
 from affective_engine import (
