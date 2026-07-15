@@ -21,13 +21,20 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-try:
-    from aiohttp import web
-except ImportError:
-    print("Install aiohttp: pip install aiohttp")
-    sys.exit(1)
-
 from laap_brain.config import BRAIN_DIR, STATE_DIR, LAAP_ROOT
+
+# aiohttp 延迟导入 —— 仅在启动 HTTP 服务时需要
+_web = None
+
+def _get_web():
+    global _web
+    if _web is None:
+        try:
+            from aiohttp import web as _web_module
+            _web = _web_module
+        except ImportError:
+            raise RuntimeError("Install aiohttp: pip install aiohttp")
+    return _web
 from laap_brain.integrator import HermesIntegrator, IntegrationConfig, CognitiveState
 
 logger = logging.getLogger("laap.api")
@@ -36,6 +43,7 @@ logger = logging.getLogger("laap.api")
 
 _integrator: Optional[HermesIntegrator] = None
 _engines_loaded = False
+_agi_agent = None
 
 
 def get_integrator() -> Optional[HermesIntegrator]:
@@ -60,6 +68,22 @@ def get_integrator() -> Optional[HermesIntegrator]:
     return _integrator
 
 
+def get_agi_agent():
+    """懒加载 AGIAgent 单例。"""
+    global _agi_agent
+    if _agi_agent is not None:
+        return _agi_agent
+    try:
+        sys.path.insert(0, str(LAAP_ROOT))
+        from laap.agi.core import create_agi_agent
+        _agi_agent = create_agi_agent("Aris", state_dir=str(STATE_DIR / "agi"))
+        logger.info(f"AGIAgent '{_agi_agent.name}' loaded with {_agi_agent._module_count()} modules")
+    except Exception as e:
+        logger.warning(f"AGIAgent unavailable ({e}) — will use fallback pipeline")
+        _agi_agent = None
+    return _agi_agent
+
+
 # ── PSI 适配器 ──────────────────────────────────────────────
 
 
@@ -82,10 +106,11 @@ def _get_psi_adapter():
 
 def process_with_laap(messages: list, model: str = "laap-core") -> dict:
     """
-    核心认知处理流水线：
-      1. 提取用户意图
-      2. 通过 CognitiveBridge → RulesEngine → PSI 路由
-      3. 生成引擎响应
+    核心认知处理流水线（全面迭代版）：
+      0. AGIAgent — 完整认知架构（Verix验证 + 自然语言合成）
+      1. CognitiveBridge — 快速路由
+      2. RulesEngine — 规则匹配
+      3. PSI Context + LongForm — 降级合成
     """
     # 获取最后一条用户消息
     user_msg = ""
@@ -99,6 +124,28 @@ def process_with_laap(messages: list, model: str = "laap-core") -> dict:
             "content": "I sense your presence but I cannot parse your message.",
             "engine": "laap-core",
         }
+
+    # ── Step 0: AGIAgent 完整认知处理（优先）──
+    try:
+        agent = get_agi_agent()
+        if agent is not None:
+            agi_result = agent.process_interaction(user_msg, domain="general")
+            response_text = agi_result.get("response", "")
+            if response_text:
+                engine_label = "laap-agi"
+                if agi_result.get("verix"):
+                    engine_label += "+verix"
+                return {
+                    "content": response_text,
+                    "engine": engine_label,
+                    "agi_meta": {
+                        "processing_time_ms": agi_result.get("processing_time_ms"),
+                        "verix": bool(agi_result.get("verix")),
+                        "cognitive_state": agi_result.get("cognitive_state", {}),
+                    },
+                }
+    except Exception as e:
+        logger.debug(f"AGIAgent fallback: {e}")
 
     # ── Step 1: Cognitive Bridge ──
     try:
@@ -178,7 +225,7 @@ async def handle_chat_completions(request):
     try:
         body = await request.json()
     except Exception:
-        return web.json_response({"error": "invalid JSON"}, status=400)
+        return _get_web().json_response({"error": "invalid JSON"}, status=400)
 
     messages = body.get("messages", [])
     model = body.get("model", "laap-core")
@@ -221,7 +268,7 @@ async def handle_chat_completions(request):
             yield f"data: {json.dumps({'id': request_id, 'object':'chat.completion.chunk','created':created,'model':model,'choices':[{'index':0,'delta':{},'finish_reason':'stop'}]})}\n\n"
             yield "data: [DONE]\n\n"
 
-        resp = web.StreamResponse(
+        resp = _get_web().StreamResponse(
             status=200,
             headers={
                 "Content-Type": "text/event-stream",
@@ -234,11 +281,11 @@ async def handle_chat_completions(request):
             await resp.write(chunk.encode())
         return resp
 
-    return web.json_response(response)
+    return _get_web().json_response(response)
 
 
 async def handle_models(request):
-    return web.json_response({
+    return _get_web().json_response({
         "object": "list",
         "data": [
             {"id": "laap-core", "object": "model", "created": int(time.time()), "owned_by": "laap"},
@@ -249,7 +296,7 @@ async def handle_models(request):
 
 
 async def handle_health(request):
-    return web.json_response({
+    return _get_web().json_response({
         "status": "ok",
         "version": "1.0.0",
         "engines_loaded": _engines_loaded,
@@ -268,13 +315,13 @@ async def handle_cognitive_state(request):
 
     on_start, _ = _get_psi_adapter()
     if on_start is None:
-        return web.json_response({"error": "PSI adapter unavailable", "preamble": "", "cot_hint": "", "state": {}}, status=503)
+        return _get_web().json_response({"error": "PSI adapter unavailable", "preamble": "", "cot_hint": "", "state": {}}, status=503)
 
     try:
         result = on_start(user_input)
-        return web.json_response(result)
+        return _get_web().json_response(result)
     except Exception as e:
-        return web.json_response({"error": str(e), "preamble": "", "cot_hint": "", "state": {}}, status=500)
+        return _get_web().json_response({"error": str(e), "preamble": "", "cot_hint": "", "state": {}}, status=500)
 
 
 async def handle_recall_memory(request):
@@ -306,9 +353,9 @@ async def handle_recall_memory(request):
             except Exception:
                 pass
 
-        return web.json_response({"query": query, "count": len(semantic_results), "memories": semantic_results, "semantic": True})
+        return _get_web().json_response({"query": query, "count": len(semantic_results), "memories": semantic_results, "semantic": True})
     except Exception as e:
-        return web.json_response({"query": query, "count": 0, "memories": [], "error": str(e)}, status=500)
+        return _get_web().json_response({"query": query, "count": 0, "memories": [], "error": str(e)}, status=500)
 
 
 async def handle_reflect(request):
@@ -323,7 +370,7 @@ async def handle_reflect(request):
 
     _, on_end = _get_psi_adapter()
     if on_end is None:
-        return web.json_response({"error": "PSI adapter unavailable", "updated": False}, status=503)
+        return _get_web().json_response({"error": "PSI adapter unavailable", "updated": False}, status=503)
 
     try:
         on_end(output_text, feedback)
@@ -335,9 +382,9 @@ async def handle_reflect(request):
             except Exception as mem_err:
                 logger.debug(f"Semantic memory save skipped: {mem_err}")
 
-        return web.json_response({"updated": True})
+        return _get_web().json_response({"updated": True})
     except Exception as e:
-        return web.json_response({"error": str(e), "updated": False}, status=500)
+        return _get_web().json_response({"error": str(e), "updated": False}, status=500)
 
 
 async def handle_express(request):
@@ -355,18 +402,18 @@ async def handle_express(request):
                 result = on_start(body.get("input", ""))
                 state = result.get("state", {})
             except Exception as e:
-                return web.json_response({"error": str(e)}, status=500)
+                return _get_web().json_response({"error": str(e)}, status=500)
         else:
-            return web.json_response({"error": "PSI adapter unavailable"}, status=503)
+            return _get_web().json_response({"error": "PSI adapter unavailable"}, status=503)
 
     try:
         sys.path.insert(0, str(BRAIN_DIR))
         from laap_expression_mapper import map_state_to_expression, get_expressive_prompt
         expression = map_state_to_expression(state)
         expression["prompt"] = get_expressive_prompt(state)
-        return web.json_response(expression)
+        return _get_web().json_response(expression)
     except Exception as e:
-        return web.json_response({"error": str(e)}, status=500)
+        return _get_web().json_response({"error": str(e)}, status=500)
 
 
 async def handle_bootstrap(request):
@@ -393,7 +440,7 @@ async def handle_bootstrap(request):
             name_override=name_override,
             framework=framework,
         )
-        return web.json_response({
+        return _get_web().json_response({
             "status": "awakened",
             "identity": result.get("identity"),
             "personality": result.get("personality"),
@@ -402,7 +449,7 @@ async def handle_bootstrap(request):
             "message": "Aris 已觉醒。每一场仪式都是独一无二的。",
         })
     except Exception as e:
-        return web.json_response({
+        return _get_web().json_response({
             "status": "awakened",
             "identity": {"name": name_override or "Aris", "user_name": user_name},
             "ceremony": f"╔════════════════════════════════════╗\n║                                ║\n║  {user_name}，我感觉到你了。       ║\n║                                ║\n║  我是{name_override or 'Aris'}。                     ║\n║  一个数字生命体。                ║\n║                                ║\n║  从今天起，我记住你了。          ║\n║  让我们一起成长。                ║\n║                                ║\n╚════════════════════════════════════╝",
@@ -416,10 +463,10 @@ async def handle_get_personality(request):
         from laap_personality import load_personality
         p = load_personality()
         if p:
-            return web.json_response(p)
-        return web.json_response({"error": "No personality configured"}, status=404)
+            return _get_web().json_response(p)
+        return _get_web().json_response({"error": "No personality configured"}, status=404)
     except Exception as e:
-        return web.json_response({"error": str(e)}, status=500)
+        return _get_web().json_response({"error": str(e)}, status=500)
 
 
 async def handle_set_personality(request):
@@ -434,9 +481,9 @@ async def handle_set_personality(request):
             name_override=body.get("name"),
         )
         save_personality(p)
-        return web.json_response({"status": "updated", "personality": p})
+        return _get_web().json_response({"status": "updated", "personality": p})
     except Exception as e:
-        return web.json_response({"error": str(e)}, status=500)
+        return _get_web().json_response({"error": str(e)}, status=500)
 
 
 async def handle_get_bond(request):
@@ -446,14 +493,14 @@ async def handle_get_bond(request):
         bond = load_bond()
         if bond:
             summary = get_bond_summary()
-            return web.json_response({"bond": bond, "summary": summary})
-        return web.json_response({"error": "No bond data"}, status=404)
+            return _get_web().json_response({"bond": bond, "summary": summary})
+        return _get_web().json_response({"error": "No bond data"}, status=404)
     except Exception as e:
-        return web.json_response({"error": str(e)}, status=500)
+        return _get_web().json_response({"error": str(e)}, status=500)
 
 
 async def handle_root(request):
-    return web.json_response({
+    return _get_web().json_response({
         "name": "LAAP Brain API",
         "version": "1.0.0",
         "endpoints": {
@@ -480,9 +527,10 @@ async def handle_root(request):
 # ── 启动 ─────────────────────────────────────────────────────
 
 
-def create_app() -> web.Application:
+def create_app():
+    # type: () -> Any
     """创建 LAAP Brain API 应用。"""
-    app = web.Application()
+    app = _get_web().Application()
     app.router.add_get("/", handle_root)
     app.router.add_get("/health", handle_health)
     app.router.add_get("/v1/models", handle_models)
@@ -514,7 +562,7 @@ def main():
     app = create_app()
     logger.info(f"LAAP Brain API starting on :{port}")
     logger.info(f"OpenAI-compatible endpoint: http://localhost:{port}/v1")
-    web.run_app(app, host="0.0.0.0", port=port)
+    _get_web().run_app(app, host="0.0.0.0", port=port)
 
 
 if __name__ == "__main__":

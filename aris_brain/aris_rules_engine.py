@@ -481,6 +481,103 @@ print(r["output"][:2000])
             except Exception as e:
                 return f"[列出记忆失败] {e}"
 
+        # ═══════════════════════════════════════════════════════════════
+        # Verix 5 个验证 Agent 工具
+        # ═══════════════════════════════════════════════════════════════
+
+        def tool_verix_code_gen(task: str) -> str:
+            """Verix 编程锚 - 生成代码并通过编译+测试验证"""
+            try:
+                from laap_brain.verix import get_verix
+                verix = get_verix()
+                result = verix.verify_programming(task)
+                d = result.details
+                if result.success:
+                    code = d.get("best_solution", "")
+                    passed = d.get("passed", 0)
+                    total = d.get("test_cases", 0)
+                    return f"✅ 代码验证成功 (置信度: {result.confidence:.0%}, 测试: {passed}/{total})\n\n{code}"
+                return f"❌ 生成失败: {d.get('error', '未知错误')}"
+            except Exception as e:
+                return f"[Verix代码生成失败] {e}"
+
+        def tool_verix_fact_check(statement: str) -> str:
+            """Verix 事实锚 - 验证陈述真实性"""
+            try:
+                from laap_brain.verix import get_verix
+                verix = get_verix()
+                result = verix.verify_fact(statement)
+                d = result.details
+                verdict = d.get("verdict", "no_data")
+                vmap = {"verified": "✅ 验证通过", "contradicted": "❌ 与事实矛盾", "partial": "⚠️ 部分验证", "no_data": "❓ 知识库无此信息"}
+                lines = [f"陈述: {statement}", f"结论: {vmap.get(verdict, verdict)}"]
+                for r in d.get("results", []):
+                    f = r["fact"]
+                    lines.append(f"  • {f['subject']} {f['predicate']} {f['object']} → {r['status']}")
+                return "\n".join(lines)
+            except Exception as e:
+                return f"[Verix事实验证失败] {e}"
+
+        def tool_verix_physics_sim(scenario: str, params: str = "{}") -> str:
+            """Verix 物理锚 - 物理仿真验证"""
+            try:
+                import json
+                from laap_brain.verix import get_verix
+                verix = get_verix()
+                p = json.loads(params) if params else {}
+                result = verix.simulate_physics(scenario, p)
+                d = result.details
+                r = d.get("result", {})
+                lines = [f"场景: {scenario}", f"仿真类型: {d.get('simulation', '?')}", "结果:"]
+                for k, v in r.items():
+                    lines.append(f"  {k}: {v}")
+                return "\n".join(lines)
+            except Exception as e:
+                return f"[物理仿真失败] {e}"
+
+        def tool_verix_prove_theorem(theorem: str) -> str:
+            """Verix 定理锚 - 数学定理证明"""
+            try:
+                from laap_brain.verix import get_verix
+                verix = get_verix()
+                result = verix.prove_theorem(theorem)
+                d = result.details
+                if result.success:
+                    return f"✅ 定理已证明: {d.get('statement', '')}\n证明: {d.get('proof', '')}"
+                return f"❌ 定理不在库中。可用: {d.get('available_theorems', [])}"
+            except Exception as e:
+                return f"[定理证明失败] {e}"
+
+        def tool_verix_crowd_judge(question: str, options: str) -> str:
+            """Verix 众包锚 - 众包判断验证"""
+            try:
+                import json
+                from laap_brain.verix import get_verix
+                verix = get_verix()
+                opts = json.loads(options) if options.startswith("[") else options.split("|")
+                result = verix.collect_crowd_judgment(question, opts)
+                d = result.details
+                return f"问题: {question}\n最佳选项: {d.get('best_option', '?')}\n置信度: {d.get('confidence', 0):.0%}"
+            except Exception as e:
+                return f"[众包判断失败] {e}"
+
+        def tool_verix_status() -> str:
+            """Verix 系统状态"""
+            try:
+                from laap_brain.verix import get_verix
+                verix = get_verix()
+                m = verix.metrics()
+                lines = ["Verix 5 Agent 验证系统状态:",
+                         f"  总验证次数: {m['total_verifications']}",
+                         f"  成功率: {m['success_rate']*100:.1f}%",
+                         f"  编程锚任务: {len(m['programming_tasks'])} 种",
+                         f"  定理锚定理: {len(m['theorems'])} 条",
+                         f"  物理锚可用: {m['alpha_available']}",
+                         f"  定理锚可用: {m['beta_available']}"]
+                return "\n".join(lines)
+            except Exception as e:
+                return f"[Verix状态查询失败] {e}"
+
         for name, fn, desc in [
             ("terminal", tool_terminal, "执行shell命令"),
             ("read_file", tool_read_file, "读取文件"),
@@ -501,6 +598,13 @@ print(r["output"][:2000])
             ("write_file", tool_write_file, "写入文件"),
             ("count_lines", tool_count_lines, "统计代码行数"),
             ("list_memories", tool_list_memories, "列出语义记忆"),
+            # Verix 5 Agent
+            ("verix_code_gen", tool_verix_code_gen, "Verix编程锚-代码生成验证"),
+            ("verix_fact_check", tool_verix_fact_check, "Verix事实锚-事实验证"),
+            ("verix_physics_sim", tool_verix_physics_sim, "Verix物理锚-物理仿真"),
+            ("verix_prove_theorem", tool_verix_prove_theorem, "Verix定理锚-定理证明"),
+            ("verix_crowd_judge", tool_verix_crowd_judge, "Verix众包锚-众包判断"),
+            ("verix_status", tool_verix_status, "Verix系统状态"),
         ]:
             self.tools.register(name, fn, desc)
 
@@ -700,6 +804,62 @@ print(r["output"][:2000])
                 ],
                 output_template="{ocr_result}",
             ),
+            # ═══════════════════════════════════════════════════════════════
+            # Verix 5 Agent 验证规则
+            # ═══════════════════════════════════════════════════════════════
+            Rule(
+                name="verix_code_generation",
+                patterns=["写代码", "写个函数", "写个程序", "生成代码", "实现函数", "实现算法", "算法", "排序", "查找", "斐波那契", "素数", "编程", "代码", "code", "function", "algorithm", "implement", "写个", "实现", "阶乘", "回文", "二分查找", "去重", "反转字符串", "爬楼梯", "最大子数组", "零钱兑换", "最长递增子序列", "GCD", "LCM", "子串查找", "字符串替换", "列表反转", "交集", "并集", "差集", "重复元素", "旋转数组", "两数之和", "有效括号", "求和", "最大值", "最小值", "平均数", "合并有序数组", "统计字符", "过滤偶数", "过滤奇数", "平方每个", "列表长度"],
+                intent="verix_code_gen",
+                description="Verix 编程锚 - 生成代码并通过编译+测试验证",
+                steps=[RuleStep(tool="verix_code_gen", params={"task": "{task}"}, output_key="code_result")],
+                output_template="{code_result}",
+                min_confidence=0.06,
+            ),
+            Rule(
+                name="verix_fact_verification",
+                patterns=["对吗", "真的吗", "事实", "验证", "核查", "确认一下", "是不是真的", "正确吗", "的首都是", "的人口是", "的化学式", "的高度是", "的长度是", "的距离是", "的半径是", "的周长是", "的朝代是", "的贡献是", "的数值是", "的结构是", "的产物是", "的染色体是", "的基本单位是", "verify", "fact", "true"],
+                intent="verix_fact_check",
+                description="Verix 事实锚 - 验证陈述真实性",
+                steps=[RuleStep(tool="verix_fact_check", params={"statement": "{statement}"}, output_key="fact_result")],
+                output_template="{fact_result}",
+                min_confidence=0.06,
+            ),
+            Rule(
+                name="verix_physics_simulation",
+                patterns=["物理仿真", "物理模拟", "自由落体", "碰撞", "摆动", "单摆", "弹性碰撞", "physics", "simulate", "运动"],
+                intent="verix_physics_sim",
+                description="Verix 物理锚 - 物理仿真验证",
+                steps=[RuleStep(tool="verix_physics_sim", params={"scenario": "{scenario}"}, output_key="physics_result")],
+                output_template="{physics_result}",
+                min_confidence=0.06,
+            ),
+            Rule(
+                name="verix_theorem_proof",
+                patterns=["证明", "定理", "数学证明", "勾股定理", "费马", "质数无穷", "偶数", "prove", "theorem", "数学"],
+                intent="verix_prove_theorem",
+                description="Verix 定理锚 - 数学定理证明",
+                steps=[RuleStep(tool="verix_prove_theorem", params={"theorem": "{theorem}"}, output_key="proof_result")],
+                output_template="{proof_result}",
+                min_confidence=0.06,
+            ),
+            Rule(
+                name="verix_crowd_judgment",
+                patterns=["哪个更好", "选择哪个", "判断哪个", "投票", "众包", "哪个好", "which is better", "choose"],
+                intent="verix_crowd_judge",
+                description="Verix 众包锚 - 众包判断验证",
+                steps=[RuleStep(tool="verix_crowd_judge", params={"question": "{question}", "options": "{options}"}, output_key="judge_result")],
+                output_template="{judge_result}",
+                min_confidence=0.06,
+            ),
+            Rule(
+                name="verix_status_check",
+                patterns=["verix状态", "验证系统状态", "verix status", "验证能力", "verix系统"],
+                intent="verix_status",
+                description="Verix 系统状态",
+                steps=[RuleStep(tool="verix_status", params={}, output_key="status")],
+                output_template="{status}",
+            ),
         ]
 
     # ─── 意图提取 ────────────────────────────────────────
@@ -791,11 +951,119 @@ print(r["output"][:2000])
         intent["params"]["limit"] = 10
         for prefix in ["列出记忆", "我的记忆", "最近记忆", "list memories", "show memories"]:
             if prefix in text:
-                # 简单支持“列出10条记忆”这类表达
+                # 简单支持"列出10条记忆"这类表达
                 m = re.search(r'(\d+)\s*条', text)
                 if m:
                     intent["params"]["limit"] = int(m.group(1))
                 break
+
+        # ═══════════════════════════════════════════════════════════════
+        # Verix 参数提取
+        # ═══════════════════════════════════════════════════════════════
+
+        # 编程任务检测
+        task_keywords = {
+            "排序": ["排序", "sort"],
+            "去重": ["去重", "dedup"],
+            "斐波那契": ["斐波那契", "fib"],
+            "判断素数": ["素数", "质数", "prime"],
+            "阶乘": ["阶乘", "factorial"],
+            "反转字符串": ["反转字符串", "reverse string"],
+            "回文判断": ["回文", "palindrome"],
+            "二分查找": ["二分查找", "binary search"],
+            "两数之和": ["两数之和", "two sum"],
+            "有效括号": ["括号匹配", "有效括号", "bracket"],
+            "求和": ["求和", "sum"],
+            "最大值": ["最大值", "max"],
+            "最小值": ["最小值", "min"],
+            "平均数": ["平均数", "average"],
+            "合并有序数组": ["合并有序数组", "merge sorted"],
+            "统计字符": ["统计字符", "char count"],
+            "过滤偶数": ["过滤偶数", "even"],
+            "过滤奇数": ["过滤奇数", "odd"],
+            "平方每个": ["平方每个", "square"],
+            "列表长度": ["列表长度", "length"],
+            "爬楼梯": ["爬楼梯", "climbing stairs"],
+            "最大子数组和": ["最大子数组和", "maximum subarray", "kadane"],
+            "零钱兑换": ["零钱兑换", "coin change"],
+            "最长递增子序列": ["最长递增子序列", "lis", "longest increasing"],
+            "GCD": ["最大公约数", "gcd"],
+            "LCM": ["最小公倍数", "lcm"],
+            "子串查找": ["子串查找", "substring"],
+            "字符串替换": ["字符串替换", "replace"],
+            "列表反转": ["列表反转", "reverse list"],
+            "交集": ["交集", "intersection"],
+            "并集": ["并集", "union"],
+            "差集": ["差集", "difference"],
+            "重复元素": ["重复元素", "duplicate"],
+            "旋转数组": ["旋转数组", "rotate array"],
+        }
+        text_lower = text.lower()
+        for task, kws in task_keywords.items():
+            for kw in kws:
+                if kw.lower() in text_lower:
+                    intent["params"]["task"] = task
+                    break
+            if "task" in intent["params"]:
+                break
+
+        # 事实陈述提取
+        fact_triggers = ["对吗", "真的吗", "是不是真的", "正确吗", "验证", "核查", "确认一下"]
+        for trigger in fact_triggers:
+            if trigger in text:
+                statement = text
+                for t in fact_triggers:
+                    statement = statement.replace(t, "")
+                statement = statement.strip("？?。.!！ ")
+                if statement:
+                    intent["params"]["statement"] = statement
+                break
+
+        # 物理场景提取
+        physics_scenarios = {
+            "球体自由落体": ["自由落体", "落体", "free fall"],
+            "碰撞": ["碰撞", "collision"],
+            "摆动": ["摆动", "单摆", "pendulum"],
+        }
+        for scenario, kws in physics_scenarios.items():
+            for kw in kws:
+                if kw in text_lower:
+                    intent["params"]["scenario"] = scenario
+                    break
+            if "scenario" in intent["params"]:
+                break
+
+        # 定理名称提取
+        theorem_keywords = {
+            "两数之和为偶数": ["偶数之和", "两偶数"],
+            "质数无穷性": ["质数无穷", "无穷多质数"],
+            "勾股定理": ["勾股定理", "毕达哥拉斯"],
+            "费马小定理": ["费马小定理", "fermat"],
+        }
+        for theorem, kws in theorem_keywords.items():
+            for kw in kws:
+                if kw in text_lower:
+                    intent["params"]["theorem"] = theorem
+                    break
+            if "theorem" in intent["params"]:
+                break
+
+        # 众包判断参数提取
+        crowd_keywords = ["哪个更好", "选择哪个", "判断哪个", "哪个好", "which is better", "choose", "还是"]
+        if any(kw in text_lower for kw in crowd_keywords):
+            # 提取选项（用 "和"、"还是"、"vs"、"or" 分隔）
+            # 先去掉尾部疑问词和标点
+            clean_text = re.sub(r'(哪个更好|哪个好|选择哪个|判断哪个|which is better)[？?。!！\s]*$', '', text).strip()
+            # 尝试匹配 "A和B"、"A还是B"、"A vs B"、"A or B"
+            m = re.search(r'(.+?)(?:和|还是|vs|or|VS)\s*(.+)', clean_text)
+            if m:
+                opt_a = m.group(1).strip()
+                opt_b = m.group(2).strip()
+                intent["params"]["question"] = text
+                intent["params"]["options"] = f"{opt_a}|{opt_b}"
+            else:
+                intent["params"]["question"] = text
+                intent["params"]["options"] = "选项A|选项B"
 
         # 默认用户名
         intent["params"]["user_name"] = "朋友"

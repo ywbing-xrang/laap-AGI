@@ -27,7 +27,12 @@ import sys, os, json, time, logging
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-LAAP_ROOT = Path("<LOCAL_PATH_REDACTED>")
+# 自动检测 LAAP 根目录（从本文件向上追溯）
+_LAAP_FILE = Path(__file__).resolve()
+LAAP_ROOT = _LAAP_FILE.parents[2]  # laap/agi/startup.py -> laap/ -> laap-AGI/
+if not (LAAP_ROOT / "laap" / "agi" / "core.py").exists():
+    # 回退：尝试从环境变量或工作目录检测
+    LAAP_ROOT = Path(os.environ.get("LAAP_ROOT", "/workspace/laap-AGI")).resolve()
 if str(LAAP_ROOT) not in sys.path:
     sys.path.insert(0, str(LAAP_ROOT))
 
@@ -195,23 +200,31 @@ class ArisAGI:
         return safety
 
     def _load_psi_net(self):
-        from aris_brain.psi_net_bridge import ArisPsiNetBridge
-        bridge = ArisPsiNetBridge(listen_port=11551, ao_port=11553)
-        bridge.connect_engines(
-            causal=self.causal, world_model=self.world,
-            curriculum=self.curriculum, meta_learning=self.meta_learning,
-            rsi=self.rsi,
-        )
-        bridge.start()
-        self.psi_net_bridge = bridge
-        return bridge
+        try:
+            from aris_brain.psi_net_bridge import ArisPsiNetBridge
+            bridge = ArisPsiNetBridge(listen_port=11551, ao_port=11553)
+            bridge.connect_engines(
+                causal=self.causal, world_model=self.world,
+                curriculum=self.curriculum, meta_learning=self.meta_learning,
+                rsi=self.rsi,
+            )
+            bridge.start()
+            self.psi_net_bridge = bridge
+            return bridge
+        except ImportError:
+            logger.warning("Ψ-Net bridge 模块不存在，跳过")
+            return None
 
     def _load_psi_sync(self):
-        from aris_brain.psi_net_sync import AoPsiNetNode
-        ao = AoPsiNetNode(port=11553, aris_port=11551)
-        ao.start()
-        self.psi_net_sync = ao
-        return ao
+        try:
+            from aris_brain.psi_net_sync import AoPsiNetNode
+            ao = AoPsiNetNode(port=11553, aris_port=11551)
+            ao.start()
+            self.psi_net_sync = ao
+            return ao
+        except ImportError:
+            logger.warning("Ψ-Net sync 模块不存在，跳过")
+            return None
 
     def _connect_engines(self):
         """引擎间互联"""

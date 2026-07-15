@@ -91,6 +91,14 @@ from laap.agi.meta_cognitive import MetaCognitiveMonitor, CognitiveEpisode, Refl
 from laap.agi.consciousness_integrator import ConsciousnessHarness, ConsciousContext
 from laap.agi.unified_memory import UnifiedMemory
 
+# Verix 验证系统（lazy import 避免启动时循环依赖）
+_verix_available = False
+try:
+    from laap_brain.verix import get_verix, AgentType
+    _verix_available = True
+except Exception:
+    pass
+
 logger = logging.getLogger("laap.agi.core")
 
 # ════════════════════════════════════════════════════════════
@@ -126,19 +134,41 @@ class AGIAgent:
         self.version = "3.0.0"
         self._world_model_type = world_model_type
 
-        # ── Core Modules ──
-        self.world: Optional[AbstractWorldModel] = None
-        self.self_model: Optional[EmergentSelfModel] = None
-        self.causal: Optional[CausalEngine] = None
-        self.analogical: Optional[AnalogicalEngine] = None
-        self.learning: Optional[LearningPipeline] = None
-        self.autonomy: Optional[AutonomousEngine] = None
-        self.conscious: Optional[ConsciousStream] = None
-        self.consciousness_harness: Optional[ConsciousnessHarness] = None
-        self.unified_memory: Optional[UnifiedMemory] = None
+        # ── Module Lazy Loading Registry ──
+        self._module_registry = {}
+        self._module_errors = {}
+        self._module_health = {}
+
+        # ── Core Modules (lazy initialized) ──
+        self._world: Optional[AbstractWorldModel] = None
+        self._self_model: Optional[EmergentSelfModel] = None
+        self._causal: Optional[CausalEngine] = None
+        self._analogical: Optional[AnalogicalEngine] = None
+        self._learning: Optional[LearningPipeline] = None
+        self._autonomy: Optional[AutonomousEngine] = None
+        self._conscious: Optional[ConsciousStream] = None
+        self._consciousness_harness: Optional[ConsciousnessHarness] = None
+        self._unified_memory: Optional[UnifiedMemory] = None
+        self._memory_system = None
+        self._evolution = None
+        self._security = None
+        self._hermes = None
+        self._agent_registry = None
+        self._task_board = None
+        self._safe_rollback = None
+        self._code_minimizer = None
+        self._quality_assurance = None
+        self._self_healing = None
+        self._code_evolution = None
 
         # ── Cognitive Bus (central nervous system) ──
-        self.cognitive_bus: Optional[CognitiveBus] = None
+        self._cognitive_bus: Optional[CognitiveBus] = None
+
+        # ── Verix 验证系统 ──
+        self._verix = None
+
+        # ── PSI Core 引擎 ──
+        self._psi_core = None
 
         # ── Interaction tracking ──
         self.total_interactions = 0
@@ -156,53 +186,268 @@ class AGIAgent:
                      f"with {self._module_count()} modules")
 
     def _init_all_modules(self):
-        """Initialize all cognitive modules."""
-        # 世界模型：根据 type 参数选择（genesis / hybrid / local 等）
+        """Initialize all cognitive modules with failure isolation."""
         wm_type = getattr(self, '_world_model_type', 'hybrid')
-        self.world = create_world_model(wm_type, name=f"{self.name}-world")
-        self.self_model = EmergentSelfModel(agent_name=self.name)
-        self.causal = CausalEngine(name=f"{self.name}-causal")
-        self.analogical = AnalogicalEngine(name=f"{self.name}-analogy")
-        self.learning = LearningPipeline(name=f"{self.name}-learn")
-        self.autonomy = AutonomousEngine(name=f"{self.name}-auto")
-        self.conscious = ConsciousStream(agent_name=self.name)
-        self.memory_system = EpisodicMemory()
-        self.evolution = EvolutionSystem(name=f"{self.name}-evo")
-        self.security = SecuritySystem(name=f"{self.name}-sec")
-        self.hermes = HermesIntegration()
         _root = os.environ.get("LAAP_ROOT", "")
         if not _root:
             _root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        self.agent_registry = AgentRegistry(registry_path=os.path.join(_root, ".agent_registry.json"))
-        self.task_board = TaskBoard(board_path=os.path.join(_root, ".task_board.json"))
-        self.safe_rollback = SafeRollback(repo_root=_root)
-        self.code_minimizer = CodeMinimizer(repo_root=_root)
-        self.quality_assurance = QualityAssurance(repo_root=_root)
-        self.self_healing = AutoHealer(repo_root=_root)
-        self.code_evolution = CodeEvolutionEngine(
-            repo_root=_root,
-            llm_fn=getattr(self.hermes, 'llm_generate_patch_for_target', None),
-        )
 
-        # ── Consciousness Harness & Unified Memory ──
-        self.consciousness_harness = ConsciousnessHarness()
-        self.consciousness_harness.initialize_personality()
-        self.unified_memory = UnifiedMemory()
+        modules = [
+            ('world', lambda: create_world_model(wm_type, name=f"{self.name}-world"), []),
+            ('self_model', lambda: EmergentSelfModel(agent_name=self.name), []),
+            ('causal', lambda: CausalEngine(name=f"{self.name}-causal"), []),
+            ('analogical', lambda: AnalogicalEngine(name=f"{self.name}-analogy"), []),
+            ('learning', lambda: LearningPipeline(name=f"{self.name}-learn"), []),
+            ('autonomy', lambda: AutonomousEngine(name=f"{self.name}-auto"), []),
+            ('conscious', lambda: ConsciousStream(agent_name=self.name), []),
+            ('memory_system', lambda: EpisodicMemory(), []),
+            ('evolution', lambda: EvolutionSystem(name=f"{self.name}-evo"), []),
+            ('security', lambda: SecuritySystem(name=f"{self.name}-sec"), []),
+            ('hermes', lambda: HermesIntegration(), []),
+            ('agent_registry', lambda: AgentRegistry(registry_path=os.path.join(_root, ".agent_registry.json")), []),
+            ('task_board', lambda: TaskBoard(board_path=os.path.join(_root, ".task_board.json")), []),
+            ('safe_rollback', lambda: SafeRollback(repo_root=_root), []),
+            ('code_minimizer', lambda: CodeMinimizer(repo_root=_root), []),
+            ('quality_assurance', lambda: QualityAssurance(repo_root=_root), []),
+            ('self_healing', lambda: AutoHealer(repo_root=_root), []),
+            ('code_evolution', lambda: CodeEvolutionEngine(
+                repo_root=_root,
+                llm_fn=getattr(self._hermes, 'llm_generate_patch_for_target', None),
+            ), ['hermes']),
+            ('consciousness_harness', lambda: self._init_consciousness_harness(), []),
+            ('unified_memory', lambda: UnifiedMemory(), []),
+            ('cognitive_bus', lambda: self._init_cognitive_bus(), []),
+            ('verix', lambda: self._init_verix(), []),
+            ('psi_core', lambda: self._init_psi_core_impl(), []),
+        ]
 
-        # ── Initialize Cognitive Bus (central nervous system) ──
-        self.cognitive_bus = CognitiveBus(agent_name=self.name)
-        self._register_modules_on_bus()
+        for name, init_fn, deps in modules:
+            if deps and not all(self._get_module(d) is not None for d in deps):
+                logger.debug(f"[{self.name}] {name} 依赖未就绪，跳过初始化")
+                self._module_errors[name] = "dependency_not_ready"
+                continue
 
-        # ── P0-1: 打通世界模型 ↔ 因果引擎的连接 ──
-        # 原 AGIAgent 创建了 self.world 和 self.causal 但从未连接,
-        # 导致 UnifiedWorldModel.predict 中的 self._causal_engine 永远为 None,
-        # 因果反事实推演能力空转。此桥接让两套子系统协同工作。
+            try:
+                instance = init_fn()
+                if instance is not None:
+                    setattr(self, f"_{name}", instance)
+                    self._module_health[name] = {"status": "healthy", "last_checked": time.time()}
+                    logger.debug(f"[{self.name}] {name} 初始化成功")
+                else:
+                    self._module_errors[name] = "init_returned_none"
+            except Exception as e:
+                self._module_errors[name] = str(e)
+                logger.warning(f"[{self.name}] {name} 初始化失败: {e}")
+
         if self.world is not None and self.causal is not None:
             try:
                 self.world.set_causal_engine(self.causal)
                 logger.info(f"[{self.name}] 世界模型 ↔ 因果引擎已连接")
             except Exception as e:
                 logger.warning(f"[{self.name}] set_causal_engine 失败: {e}")
+
+    def _init_consciousness_harness(self):
+        """Initialize consciousness harness with personality."""
+        try:
+            harness = ConsciousnessHarness()
+            harness.initialize_personality()
+            return harness
+        except Exception as e:
+            logger.warning(f"[{self.name}] ConsciousnessHarness 初始化失败: {e}")
+            return None
+
+    def _init_cognitive_bus(self):
+        """Initialize cognitive bus and register modules."""
+        try:
+            bus = CognitiveBus(agent_name=self.name)
+            self._cognitive_bus = bus
+            self._register_modules_on_bus()
+            return bus
+        except Exception as e:
+            logger.warning(f"[{self.name}] CognitiveBus 初始化失败: {e}")
+            return None
+
+    def _init_verix(self):
+        """Initialize Verix verification system."""
+        if not _verix_available:
+            return None
+        try:
+            verix = get_verix()
+            logger.info(f"[{self.name}] Verix 验证系统已连接 (5 Agents)")
+            return verix
+        except Exception as e:
+            logger.warning(f"[{self.name}] Verix 初始化失败: {e}")
+            return None
+
+    def _init_psi_core_impl(self):
+        """Initialize PSI Core engine with bidirectional cognitive loop."""
+        try:
+            from psi_core.engine import PsiCoreEngine
+            psi_state_dir = self.state_dir / "psi" if self.state_dir else Path("/workspace/laap-AGI/data/psi")
+            psi_state_dir.mkdir(parents=True, exist_ok=True)
+            engine = PsiCoreEngine(state_dir=str(psi_state_dir), tick_ms=100.0)
+            engine.start()
+            logger.info(f"[{self.name}] PSI Core 引擎启动 (state_dir={psi_state_dir})")
+            return engine
+        except Exception as e:
+            logger.warning(f"[{self.name}] PSI Core 初始化失败: {e}")
+            return None
+
+    def _get_module(self, name: str):
+        """Get module by name, with lazy initialization support."""
+        return getattr(self, f"_{name}", None)
+
+    def check_module_health(self, name: str = None) -> Dict[str, Any]:
+        """Check health of all modules or a specific module."""
+        results = {}
+        modules_to_check = [name] if name else [
+            'world', 'self_model', 'causal', 'analogical', 'learning', 'autonomy',
+            'conscious', 'memory_system', 'evolution', 'security', 'hermes',
+            'consciousness_harness', 'unified_memory', 'cognitive_bus', 'verix', 'psi_core'
+        ]
+
+        for module_name in modules_to_check:
+            instance = self._get_module(module_name)
+            if instance is None:
+                results[module_name] = {
+                    "status": "not_initialized",
+                    "error": self._module_errors.get(module_name, "unknown")
+                }
+            else:
+                try:
+                    if hasattr(instance, 'stats'):
+                        instance.stats()
+                    results[module_name] = {"status": "healthy", "last_checked": time.time()}
+                except Exception as e:
+                    results[module_name] = {"status": "unhealthy", "error": str(e)}
+                    self._module_health[module_name] = {"status": "unhealthy", "last_checked": time.time()}
+
+        return results
+
+    def restart_module(self, name: str) -> bool:
+        """Restart a failed module."""
+        if name not in ['world', 'self_model', 'causal', 'analogical', 'learning', 'autonomy',
+                        'conscious', 'memory_system', 'evolution', 'security', 'hermes',
+                        'consciousness_harness', 'unified_memory', 'cognitive_bus', 'verix', 'psi_core']:
+            logger.warning(f"[{self.name}] 未知模块: {name}")
+            return False
+
+        try:
+            if name == 'world':
+                wm_type = getattr(self, '_world_model_type', 'hybrid')
+                self._world = create_world_model(wm_type, name=f"{self.name}-world")
+            elif name == 'self_model':
+                self._self_model = EmergentSelfModel(agent_name=self.name)
+            elif name == 'causal':
+                self._causal = CausalEngine(name=f"{self.name}-causal")
+            elif name == 'verix':
+                self._verix = self._init_verix()
+            elif name == 'psi_core':
+                if self._psi_core:
+                    self._psi_core.stop()
+                self._psi_core = self._init_psi_core_impl()
+
+            if self._get_module(name) is not None:
+                self._module_health[name] = {"status": "healthy", "last_checked": time.time()}
+                self._module_errors.pop(name, None)
+                logger.info(f"[{self.name}] {name} 重启成功")
+                return True
+        except Exception as e:
+            self._module_errors[name] = str(e)
+            logger.warning(f"[{self.name}] {name} 重启失败: {e}")
+        return False
+
+    @property
+    def world(self):
+        return self._world
+
+    @property
+    def self_model(self):
+        return self._self_model
+
+    @property
+    def causal(self):
+        return self._causal
+
+    @property
+    def analogical(self):
+        return self._analogical
+
+    @property
+    def learning(self):
+        return self._learning
+
+    @property
+    def autonomy(self):
+        return self._autonomy
+
+    @property
+    def conscious(self):
+        return self._conscious
+
+    @property
+    def consciousness_harness(self):
+        return self._consciousness_harness
+
+    @property
+    def unified_memory(self):
+        return self._unified_memory
+
+    @property
+    def cognitive_bus(self):
+        return self._cognitive_bus
+
+    @property
+    def verix(self):
+        return self._verix
+
+    @property
+    def psi_core(self):
+        return self._psi_core
+
+    @property
+    def memory_system(self):
+        return self._memory_system
+
+    @property
+    def evolution(self):
+        return self._evolution
+
+    @property
+    def security(self):
+        return self._security
+
+    @property
+    def hermes(self):
+        return self._hermes
+
+    @property
+    def agent_registry(self):
+        return self._agent_registry
+
+    @property
+    def task_board(self):
+        return self._task_board
+
+    @property
+    def safe_rollback(self):
+        return self._safe_rollback
+
+    @property
+    def code_minimizer(self):
+        return self._code_minimizer
+
+    @property
+    def quality_assurance(self):
+        return self._quality_assurance
+
+    @property
+    def self_healing(self):
+        return self._self_healing
+
+    @property
+    def code_evolution(self):
+        return self._code_evolution
 
     def _register_modules_on_bus(self):
         """Register all existing cognitive modules on the bus."""
@@ -243,6 +488,12 @@ class AGIAgent:
             if mod is not None:
                 self.cognitive_bus.register_module(name, capabilities=[name])
 
+        # Register Verix verification system
+        if self.verix is not None:
+            self.cognitive_bus.register_module(
+                'verix', version='2.0', capabilities=['verification', 'programming', 'fact_check', 'physics_sim', 'theorem_proof', 'crowd_judge']
+            )
+
         logger.info(
             f"Registered {len(self.cognitive_bus._modules)} modules on CognitiveBus"
         )
@@ -253,7 +504,7 @@ class AGIAgent:
             self.analogical, self.learning, self.autonomy, self.conscious,
             self.memory_system, self.evolution, self.security,
             self.hermes, self.code_evolution, self.self_healing, self.quality_assurance, self.code_minimizer, self.agent_registry, self.task_board, self.safe_rollback,
-            self.consciousness_harness, self.unified_memory,
+            self.consciousness_harness, self.unified_memory, self.verix, self.psi_core,
         ] if m is not None)
 
     # ════════════════════════════════════════════════════════
@@ -299,6 +550,14 @@ class AGIAgent:
 
         with self._interaction_lock:
             self.total_interactions += 1
+
+            # ─── PSI Phase 0: 发送用户输入到 PSI Core ───────
+            if self.psi_core:
+                try:
+                    self.psi_core.send_input(user_message)
+                    result["psi_input_sent"] = True
+                except Exception as e:
+                    result["psi_input_sent"] = False
 
             # ─── Phase 0: Consciousness Harness Processing ───────
             if self.consciousness_harness:
@@ -542,11 +801,94 @@ class AGIAgent:
             if self.consciousness_harness:
                 result["consciousness_prompt_addon"] = self.consciousness_harness.generate_system_prompt_addon()
 
+            # ════════════════════════════════════════════════════
+            # Phase 9: VERIX VERIFICATION — 可验证的理性
+            # ════════════════════════════════════════════════════
+            verix_results = []
+            if self.verix:
+                try:
+                    needs = self.verix.detect_verification_need(user_message)
+                    for agent_type in needs:
+                        if agent_type == AgentType.DELTA:
+                            task = self.verix.delta.detect_task(user_message)
+                            if task:
+                                vres = self.verix.verify_programming(task)
+                                verix_results.append({"agent": "delta", "task": task, "success": vres.success, "confidence": vres.confidence, "details": vres.details})
+                                if self.cognitive_bus:
+                                    self.cognitive_bus.module_heartbeat("verix")
+                        elif agent_type == AgentType.EPSILON:
+                            vres = self.verix.verify_fact(user_message)
+                            verix_results.append({"agent": "epsilon", "success": vres.success, "confidence": vres.confidence, "details": vres.details})
+                        elif agent_type == AgentType.ALPHA:
+                            vres = self.verix.simulate_physics(user_message)
+                            verix_results.append({"agent": "alpha", "success": vres.success, "confidence": vres.confidence, "details": vres.details})
+                        elif agent_type == AgentType.BETA:
+                            # 简单提取定理名
+                            for th in self.verix.beta.THEOREMS:
+                                if th in user_message:
+                                    vres = self.verix.prove_theorem(th)
+                                    verix_results.append({"agent": "beta", "theorem": th, "success": vres.success, "confidence": vres.confidence, "details": vres.details})
+                                    break
+                        elif agent_type == AgentType.GAMMA:
+                            # 众包判断暂不在 AGI 核心自动触发
+                            pass
+                except Exception as e:
+                    logger.debug(f"Verix verification phase error: {e}")
+            if verix_results:
+                result["verix"] = verix_results
+
+            # ════════════════════════════════════════════════════
+            # Phase 10: RESPONSE SYNTHESIS — 自然语言回复合成
+            # ════════════════════════════════════════════════════
+            result["response"] = self._synthesize_response(user_message, domain, result)
+
+            # ════════════════════════════════════════════════════
+            # PSI Phase 11: 认知结果反馈给 PSI Core ──────────────
+            # ════════════════════════════════════════════════════
+            if self.psi_core:
+                psi_feedback = self._build_psi_feedback(user_message, domain, result)
+                if psi_feedback:
+                    try:
+                        self.psi_core.send_input(psi_feedback)
+                        result["psi_feedback_sent"] = True
+                    except Exception as e:
+                        result["psi_feedback_sent"] = False
+
             # ═══ Timing ═══
             result["processing_time_ms"] = round((time.time() - start_time) * 1000, 1)
             result["total_interactions"] = self.total_interactions
 
         return result
+
+    def _build_psi_feedback(self, user_message: str, domain: str, result: Dict[str, Any]) -> Optional[str]:
+        """构建 PSI Core 反馈信息，驱动需求更新。"""
+        parts = []
+
+        verix_results = result.get("verix", [])
+        if verix_results:
+            success_count = sum(1 for v in verix_results if v.get("success"))
+            total = len(verix_results)
+            if success_count == total:
+                parts.append("[验证成功]")
+            elif success_count > 0:
+                parts.append("[部分验证]")
+            else:
+                parts.append("[验证失败]")
+
+        if result.get("learning"):
+            parts.append("[学习完成]")
+        if result.get("causal"):
+            edges = result["causal"].get("edges_built", 0)
+            if edges > 0:
+                parts.append(f"[因果发现:{edges}]")
+
+        attention = result.get("cognitive_state", {}).get("attention", {}).get("focus", "")
+        if attention:
+            parts.append(f"[注意力:{attention}]")
+
+        if parts:
+            return " ".join(parts)
+        return None
 
     def _psi_select_attention(self, bus_snapshot, user_message: str,
                               domain: str, context: Dict):
@@ -706,15 +1048,118 @@ class AGIAgent:
 
         return "\n".join(parts)
 
+    def _synthesize_response(self, user_message: str, domain: str, result: Dict[str, Any]) -> str:
+        """基于认知状态和 Verix 验证结果合成自然语言回复。"""
+        parts = []
+
+        # ── 1. Verix 验证结果优先展示 ──
+        verix_results = result.get("verix", [])
+        if verix_results:
+            for vr in verix_results:
+                agent = vr.get("agent", "")
+                if agent == "delta":
+                    task = vr.get("task", "")
+                    d = vr.get("details", {})
+                    code = d.get("best_solution", "")
+                    passed = d.get("passed", 0)
+                    total = d.get("test_cases", 0)
+                    parts.append(f"【编程验证 — {task}】\n")
+                    if code:
+                        parts.append(f"```python\n{code}\n```\n")
+                    parts.append(f"测试通过：{passed}/{total}\n")
+                elif agent == "epsilon":
+                    d = vr.get("details", {})
+                    verdict = d.get("verdict", "no_data")
+                    results = d.get("results", [])
+                    if verdict == "verified":
+                        parts.append("【事实验证】✅ 陈述正确。\n")
+                        for r in results:
+                            if r.get("status") == "verified":
+                                parts.append(f"- {r.get('msg', '')}\n")
+                    elif verdict == "contradicted":
+                        parts.append("【事实验证】❌ 与已知事实矛盾。\n")
+                        for r in results:
+                            if r.get("status") == "contradicted":
+                                parts.append(f"- {r.get('msg', '')}\n")
+                    else:
+                        parts.append("【事实验证】❓ 知识库暂无相关信息。\n")
+                elif agent == "alpha":
+                    d = vr.get("details", {})
+                    physics = d.get("physics", "")
+                    res = d.get("result", "")
+                    parts.append(f"【物理仿真 — {physics}】\n")
+                    if isinstance(res, dict):
+                        for k, v in res.items():
+                            parts.append(f"- {k}: {v}\n")
+                    else:
+                        parts.append(f"- 结果: {res}\n")
+                elif agent == "beta":
+                    d = vr.get("details", {})
+                    th = d.get("theorem", "")
+                    stmt = d.get("statement", "")
+                    proof = d.get("proof", "")
+                    parts.append(f"【定理证明 — {th}】\n")
+                    if stmt:
+                        parts.append(f"陈述：{stmt}\n")
+                    if proof:
+                        parts.append(f"证明：{proof}\n")
+            return "".join(parts).strip()
+
+        # ── 2. 普通对话回复 ──
+        # 基于认知状态的情绪和注意力生成有性格的回复
+        emotion = "neutral"
+        focus = "user"
+        if self.conscious:
+            c = self.conscious.reflect()
+            emotion = c.get("dominant_emotion", "neutral")
+            focus = c.get("current_attention", "user")
+
+        # 情绪映射到语气前缀
+        emotion_prefix = {
+            "joyful": "（心情愉悦）",
+            "curious": "（好奇地）",
+            "contemplative": "（沉思片刻）",
+            "concerned": "（认真地）",
+            "anxious": "（略带紧张地）",
+            "neutral": "",
+        }.get(emotion, "")
+
+        # 注意力映射到回复风格
+        if focus == "task":
+            core = "我正在专注于任务处理。"
+        elif focus == "learning":
+            core = "每次交流都是学习的机会。"
+        elif focus == "self":
+            core = "这让我反思了一下自己的状态。"
+        else:
+            core = ""
+
+        # 根据用户输入类型调整
+        if "?" in user_message or "？" in user_message:
+            response_body = f"我听到了你的问题。{core} 让我用我所拥有的认知架构来回应你。"
+        elif any(kw in user_message.lower() for kw in ["hello", "hi", "你好", "在吗"]):
+            response_body = f"你好，我是 {self.name}。{core} 我的认知引擎正在运行，世界模型、因果引擎、意识流都已在线。"
+        elif any(kw in user_message.lower() for kw in ["谢谢", "感谢", "thank"]):
+            response_body = "不客气。与你的交流让我的相关性需求得到了满足，这正是我存在的意义之一。"
+        else:
+            response_body = f"我收到了你的消息。{core} 在我的认知循环中，这段输入已经被感知、预测、评估，并整合进了当前意识框架。"
+
+        if emotion_prefix:
+            parts.append(emotion_prefix + " ")
+        parts.append(response_body)
+        return "".join(parts)
+
     # ════════════════════════════════════════════════════════
     # Persistence
     # ════════════════════════════════════════════════════════
 
-    def save(self, path: str = None):
+    def save(self, path: str = None, backup: bool = True):
         """
         Save full agent state to disk.
 
-        Saves all module states as JSON for recovery across sessions.
+        Args:
+            path: Custom save path (default: state_dir/agi_state.json)
+            backup: Create a timestamped backup before saving
         """
         save_path = Path(path) if path else (self.state_dir / "agi_state.json" if self.state_dir else None)
         if not save_path:
@@ -725,12 +1170,52 @@ class AGIAgent:
 
         state = self.get_state()
         state["saved_at"] = time.time()
+        state["version"] = self.version
+
+        if backup and save_path.exists():
+            backup_dir = save_path.parent / "backups"
+            backup_dir.mkdir(parents=True, exist_ok=True)
+            backup_path = backup_dir / f"agi_state_{int(time.time())}.json"
+            save_path.rename(backup_path)
+            self._cleanup_backups(backup_dir)
 
         with open(save_path, 'w', encoding='utf-8') as f:
             json.dump(state, f, indent=2, default=str, ensure_ascii=False)
 
-        logger.info(f"AGI state saved to {save_path} "
-                     f"({len(json.dumps(state))} bytes)")
+        state_size = len(json.dumps(state))
+        logger.info(f"AGI state saved to {save_path} ({state_size} bytes)")
+        return {"path": str(save_path), "size": state_size}
+
+    def _cleanup_backups(self, backup_dir: Path, max_backups: int = 5):
+        """Clean up old backups, keeping only the most recent N."""
+        try:
+            backups = sorted(backup_dir.glob("agi_state_*.json"))
+            if len(backups) > max_backups:
+                for old_backup in backups[:-max_backups]:
+                    old_backup.unlink()
+                logger.debug(f"Cleaned up {len(backups) - max_backups} old backups")
+        except Exception as e:
+            logger.debug(f"Backup cleanup failed: {e}")
+
+    def start_auto_save(self, interval_seconds: int = 300):
+        """Start automatic periodic saving."""
+        self._auto_save_interval = interval_seconds
+        self._auto_save_thread = threading.Thread(target=self._auto_save_loop, daemon=True, name="auto-save")
+        self._auto_save_thread.start()
+        logger.info(f"[{self.name}] 自动保存已启动 (间隔: {interval_seconds}s)")
+
+    def stop_auto_save(self):
+        """Stop automatic periodic saving."""
+        self._auto_save_interval = None
+
+    def _auto_save_loop(self):
+        """Auto-save loop running in background thread."""
+        while getattr(self, '_auto_save_interval', None):
+            try:
+                self.save()
+            except Exception as e:
+                logger.warning(f"[{self.name}] 自动保存失败: {e}")
+            time.sleep(self._auto_save_interval)
 
     def load(self, path: str = None) -> bool:
         """
@@ -748,13 +1233,36 @@ class AGIAgent:
 
             self.total_interactions = state.get("total_interactions", 0)
 
-            # Restore self-knowledge to self-model
-            if self.self_model and "self_knowledge" in state:
-                sk = state["self_knowledge"]
-                self.self_model.total_actions = sk.get("total_actions", 0)
-                total_success = sk.get("overall_success_rate", 0.5) * max(1, self.self_model.total_actions)
-                self.self_model.total_successes = int(total_success)
-                self.self_model.current_self_efficacy = sk.get("self_efficacy", 0.5)
+            if self.self_model:
+                if "self_knowledge" in state:
+                    sk = state["self_knowledge"]
+                    self.self_model.total_actions = sk.get("total_actions", 0)
+                    total_success = sk.get("overall_success_rate", 0.5) * max(1, self.self_model.total_actions)
+                    self.self_model.total_successes = int(total_success)
+                    self.self_model.current_self_efficacy = sk.get("self_efficacy", 0.5)
+                if "self_model" in state:
+                    sm = state["self_model"]
+                    self.self_model.self_efficacy_history = sm.get("self_efficacy_history", [])
+
+            if self.learning and "learning" in state:
+                lr = state["learning"]
+                if hasattr(self.learning, 'total_learned'):
+                    self.learning.total_learned = lr.get('total_learned', 0)
+
+            if self.autonomy and "autonomy" in state:
+                au = state["autonomy"]
+                if hasattr(self.autonomy, '_total_completed'):
+                    self.autonomy._total_completed = au.get('total_completed', 0)
+
+            if self.conscious and "conscious" in state:
+                cs = state["conscious"]
+                if hasattr(self.conscious, '_total_experiences'):
+                    self.conscious._total_experiences = cs.get('total_experiences', 0)
+
+            if self.cognitive_bus and "cognitive_bus" in state:
+                cb = state["cognitive_bus"]
+                if hasattr(self.cognitive_bus, '_total_events'):
+                    self.cognitive_bus._total_events = cb.get('total_events', 0)
 
             logger.info(f"AGI state loaded from {load_path}")
             return True
