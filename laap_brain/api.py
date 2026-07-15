@@ -133,15 +133,20 @@ def process_with_laap(messages: list, model: str = "laap-core") -> dict:
             response_text = agi_result.get("response", "")
             if response_text:
                 engine_label = "laap-agi"
-                if agi_result.get("verix"):
+                verix_results = agi_result.get("verix", [])
+                if verix_results:
                     engine_label += "+verix"
                 return {
                     "content": response_text,
                     "engine": engine_label,
                     "agi_meta": {
                         "processing_time_ms": agi_result.get("processing_time_ms"),
-                        "verix": bool(agi_result.get("verix")),
+                        "verix": bool(verix_results),
+                        "verix_results": verix_results,
                         "cognitive_state": agi_result.get("cognitive_state", {}),
+                        "conversation_length": agi_result.get("conversation_context", {}).get("length", 0),
+                        "reflection": agi_result.get("reflection"),
+                        "self_improvement": agi_result.get("self_improvement"),
                     },
                 }
     except Exception as e:
@@ -230,6 +235,8 @@ async def handle_chat_completions(request):
     messages = body.get("messages", [])
     model = body.get("model", "laap-core")
     stream = body.get("stream", False)
+    tools = body.get("tools", [])
+    tool_choice = body.get("tool_choice", "auto")
 
     request_id = f"laap-{uuid.uuid4().hex[:12]}"
     created = int(time.time())
@@ -237,25 +244,49 @@ async def handle_chat_completions(request):
     result = process_with_laap(messages, model)
     content = result.get("content", "")
     engine = result.get("engine", "laap-core")
+    agi_meta = result.get("agi_meta", {})
+
+    choice = {
+        "index": 0,
+        "message": {"role": "assistant", "content": content},
+        "finish_reason": "stop",
+    }
+
+    if tools and agi_meta.get("verix"):
+        verix_results = agi_meta.get("verix_results", [])
+        if verix_results:
+            first_verix = verix_results[0]
+            agent_type = first_verix.get("agent", "")
+            tool_name = f"verix_{agent_type}"
+            
+            choice["message"]["function_call"] = {
+                "name": tool_name,
+                "arguments": json.dumps({
+                    "task": first_verix.get("task", ""),
+                    "success": first_verix.get("success", False),
+                    "confidence": first_verix.get("confidence", 0),
+                }),
+            }
+            choice["finish_reason"] = "function_call"
 
     response = {
         "id": request_id,
         "object": "chat.completion",
         "created": created,
         "model": model,
-        "choices": [
-            {
-                "index": 0,
-                "message": {"role": "assistant", "content": content},
-                "finish_reason": "stop",
-            }
-        ],
+        "choices": [choice],
         "usage": {
             "prompt_tokens": sum(len(m.get("content", "")) for m in messages) // 4,
             "completion_tokens": len(content) // 4,
             "total_tokens": 0,
         },
         "engine": engine,
+        "laap_meta": {
+            "processing_time_ms": agi_meta.get("processing_time_ms"),
+            "verix": agi_meta.get("verix", False),
+            "cognitive_state": agi_meta.get("cognitive_state", {}),
+            "conversation_length": agi_meta.get("conversation_length", 0),
+        },
     }
 
     if stream:

@@ -175,6 +175,10 @@ class AGIAgent:
         self.interaction_history: List[Dict[str, Any]] = []
         self._interaction_lock = threading.Lock()
 
+        # ── Conversation Memory System ──
+        self._conversation_memory: List[Dict[str, str]] = []
+        self._max_context_length = 20
+
         # ── Initialize ──
         if enable_all:
             self._init_all_modules()
@@ -551,6 +555,12 @@ class AGIAgent:
         with self._interaction_lock:
             self.total_interactions += 1
 
+            # ─── CM Phase 0: 加载对话上下文 ───────
+            conversation_context = self._load_conversation_context()
+            result["conversation_context"] = {"length": len(self._conversation_memory)}
+            if conversation_context:
+                ctx["conversation_context"] = conversation_context
+
             # ─── PSI Phase 0: 发送用户输入到 PSI Core ───────
             if self.psi_core:
                 try:
@@ -841,6 +851,25 @@ class AGIAgent:
             # Phase 10: RESPONSE SYNTHESIS — 自然语言回复合成
             # ════════════════════════════════════════════════════
             result["response"] = self._synthesize_response(user_message, domain, result)
+
+            # ════════════════════════════════════════════════════
+            # CM Phase 11: 保存对话记录 ───────
+            # ════════════════════════════════════════════════════
+            self._save_conversation_context(user_message, result["response"])
+
+            # ════════════════════════════════════════════════════
+            # Phase R: REFLECTION — 深度反思与认知评估
+            # ════════════════════════════════════════════════════
+            reflection_results = self._reflect_on_interaction(user_message, domain, result)
+            if reflection_results:
+                result["reflection"] = reflection_results
+
+            # ════════════════════════════════════════════════════
+            # Phase S: SELF-IMPROVEMENT — 自我改进循环
+            # ════════════════════════════════════════════════════
+            self_improvement = self._self_improvement_loop(user_message, domain, result)
+            if self_improvement:
+                result["self_improvement"] = self_improvement
 
             # ════════════════════════════════════════════════════
             # PSI Phase 11: 认知结果反馈给 PSI Core ──────────────
@@ -1148,6 +1177,108 @@ class AGIAgent:
             parts.append(emotion_prefix + " ")
         parts.append(response_body)
         return "".join(parts)
+
+    def _load_conversation_context(self) -> str:
+        """加载最近的对话上下文。"""
+        if not self._conversation_memory:
+            return ""
+        return "\n".join([f"用户: {m['user']}\n助手: {m['assistant']}" for m in self._conversation_memory[-5:]])
+
+    def _save_conversation_context(self, user_message: str, assistant_response: str):
+        """保存对话记录到记忆系统。"""
+        self._conversation_memory.append({
+            "user": user_message,
+            "assistant": assistant_response,
+            "timestamp": time.time(),
+        })
+        if len(self._conversation_memory) > self._max_context_length:
+            self._conversation_memory = self._conversation_memory[-self._max_context_length:]
+
+    def _reflect_on_interaction(self, user_message: str, domain: str, result: Dict[str, Any]) -> Dict[str, Any]:
+        """深度反思当前交互，评估认知表现。"""
+        reflection = {}
+        
+        verix_results = result.get("verix", [])
+        if verix_results:
+            success_count = sum(1 for v in verix_results if v.get("success"))
+            total = len(verix_results)
+            reflection["verification_success_rate"] = success_count / total
+            if success_count == 0:
+                reflection["reflection_note"] = "验证全部失败，需要改进"
+            elif success_count < total:
+                reflection["reflection_note"] = "部分验证失败，需要关注"
+        
+        cognitive_state = result.get("cognitive_state", {})
+        attention = cognitive_state.get("attention", {})
+        if attention:
+            focus = attention.get("focus", "")
+            intensity = attention.get("intensity", 0)
+            if intensity < 0.3:
+                reflection["attention_warning"] = "注意力强度过低"
+            reflection["attention_focus"] = focus
+        
+        self_assessment = result.get("self_assessment", {})
+        confidence = self_assessment.get("confidence", "moderate")
+        if confidence == "low":
+            reflection["confidence_warning"] = "自我信心不足"
+        
+        prediction = result.get("prediction", {})
+        if prediction:
+            pred_conf = prediction.get("confidence", 0)
+            if pred_conf < 0.3:
+                reflection["prediction_warning"] = "预测置信度低"
+        
+        return reflection if reflection else None
+
+    def _self_improvement_loop(self, user_message: str, domain: str, result: Dict[str, Any]) -> Dict[str, Any]:
+        """基于反思结果执行自我改进。"""
+        improvement = {}
+        reflection = result.get("reflection", {})
+        
+        warnings = [
+            reflection.get("verification_success_rate", 1) < 0.5,
+            reflection.get("attention_warning"),
+            reflection.get("confidence_warning"),
+            reflection.get("prediction_warning"),
+        ]
+        
+        if not any(warnings):
+            return None
+        
+        if self.self_healing and reflection.get("verification_success_rate", 1) < 0.5:
+            try:
+                heal_result = self.self_healing.run_diagnostic()
+                improvement["self_healing"] = {
+                    "diagnostic_run": True,
+                    "issues_found": heal_result.get("issues_found", 0),
+                }
+            except Exception as e:
+                logger.debug(f"Self-healing failed: {e}")
+        
+        if reflection.get("attention_warning") and self.cognitive_bus:
+            self.cognitive_bus.set_needs(growth=min(1.0,
+                self.cognitive_bus.needs.growth + 0.1))
+            improvement["attention_adjustment"] = "增加成长需求以提升注意力"
+        
+        if reflection.get("confidence_warning") and self.self_model:
+            try:
+                self.self_model.record_experience(
+                    domain=domain,
+                    outcome_score=0.6,
+                    predicted_confidence=0.5,
+                    is_success=True,
+                    was_surprising=False,
+                    emotional_impact=0.1,
+                    description="自我信心调整",
+                )
+                improvement["confidence_boost"] = "通过正向经验提升信心"
+            except Exception as e:
+                logger.debug(f"Confidence boost failed: {e}")
+        
+        if self.cognitive_bus:
+            self.cognitive_bus.module_heartbeat("self_improvement")
+        
+        return improvement if improvement else None
 
     # ════════════════════════════════════════════════════════
     # Persistence

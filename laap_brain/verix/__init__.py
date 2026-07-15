@@ -785,13 +785,18 @@ class CrowdAnchor:
     Agent γ — 众包锚
     
     功能：收集人类判断进行验证
-    实现：模拟众包反馈 + 特征提取
+    实现：模拟众包反馈 + 特征提取 + 启发式投票
     """
     
     def __init__(self):
         self.judgments_db = {}
         self.policy_net = None
         self.torch_available = self._check_torch()
+        self.statistics = {
+            "total_judgments": 0,
+            "correct_judgments": 0,
+            "category_stats": {},
+        }
     
     def _check_torch(self) -> bool:
         try:
@@ -802,56 +807,200 @@ class CrowdAnchor:
     
     def extract_features(self, text: str, options: List[str]) -> Dict[str, Any]:
         """提取特征用于判断"""
+        text_lower = text.lower()
         features = {
             "text_length": len(text),
             "option_count": len(options),
             "has_number": any(c.isdigit() for c in text),
             "has_question": "?" in text or "？" in text,
+            "has_positive": any(kw in text_lower for kw in ["好", "优", "美", "棒", "强"]),
+            "has_negative": any(kw in text_lower for kw in ["差", "坏", "丑", "弱", "糟"]),
+            "is_comparison": any(kw in text_lower for kw in ["更好", "更优", "最佳", "优先", "选择"]),
+            "category": self._detect_category(text),
         }
         
         if self.torch_available:
-            import numpy as np
-            # 模拟特征向量
             features["embedding_dim"] = 64
-            features["feature_vector"] = [0.0] * 64  # 占位
+            features["feature_vector"] = [0.0] * 64
         
         return features
+    
+    def _detect_category(self, text: str) -> str:
+        """检测问题类别"""
+        text_lower = text.lower()
+        if any(kw in text_lower for kw in ["编程", "代码", "算法", "函数"]):
+            return "code"
+        elif any(kw in text_lower for kw in ["设计", "界面", "美观", "风格"]):
+            return "design"
+        elif any(kw in text_lower for kw in ["策略", "方案", "计划"]):
+            return "strategy"
+        elif any(kw in text_lower for kw in ["想法", "观点", "意见"]):
+            return "opinion"
+        elif any(kw in text_lower for kw in ["产品", "功能", "特性"]):
+            return "product"
+        return "general"
+    
+    def _vote_heuristic(self, question: str, options: List[str], features: Dict) -> Tuple[str, float]:
+        """多启发式投票"""
+        votes = {}
+        weights = {}
+        
+        for opt in options:
+            votes[opt] = 0
+            weights[opt] = 0
+        
+        # 启发式 1: 数值匹配
+        if features["has_number"]:
+            question_nums = [c for c in question if c.isdigit()]
+            for opt in options:
+                opt_nums = [c for c in opt if c.isdigit()]
+                if len(opt_nums) > 0 and set(question_nums) & set(opt_nums):
+                    votes[opt] += 1
+                    weights[opt] += 0.2
+        
+        # 启发式 2: 关键词匹配
+        question_keywords = set([kw for kw in question.lower().split() if len(kw) > 2])
+        for opt in options:
+            opt_keywords = set(opt.lower().split())
+            overlap = question_keywords & opt_keywords
+            if len(overlap) > 0:
+                votes[opt] += len(overlap)
+                weights[opt] += 0.15 * len(overlap)
+        
+        # 启发式 3: 长度适中
+        avg_len = sum(len(opt) for opt in options) / len(options) if options else 0
+        for opt in options:
+            if 0.5 * avg_len < len(opt) < 2 * avg_len:
+                votes[opt] += 1
+                weights[opt] += 0.1
+        
+        # 启发式 4: 正负面匹配
+        if features["has_positive"]:
+            for opt in options:
+                if any(kw in opt.lower() for kw in ["好", "优", "美", "棒", "强"]):
+                    votes[opt] += 1
+                    weights[opt] += 0.2
+        elif features["has_negative"]:
+            for opt in options:
+                if any(kw in opt.lower() for kw in ["差", "坏", "丑", "弱", "糟"]):
+                    votes[opt] += 1
+                    weights[opt] += 0.2
+        
+        # 启发式 5: 历史经验
+        if question in self.judgments_db:
+            history = self.judgments_db[question]
+            for opt in options:
+                correct_for_opt = sum(1 for h in history if h["choice"] == opt and h["correct"])
+                if correct_for_opt > 0:
+                    votes[opt] += correct_for_opt
+                    weights[opt] += 0.3 * correct_for_opt
+        
+        # 选择最佳选项
+        best_option = None
+        max_score = -1
+        total_weight = 0
+        
+        for opt in options:
+            score = votes[opt] + weights[opt]
+            if score > max_score:
+                max_score = score
+                best_option = opt
+            total_weight += weights[opt]
+        
+        # 计算置信度
+        confidence = 0.3 + (max_score / max(1, sum(votes.values()) + total_weight)) * 0.7
+        
+        return best_option, min(1.0, confidence)
+    
+    def _clean_option(self, option: str) -> str:
+        """清理选项中的问题部分"""
+        question_keywords = ["哪个", "选择", "更好", "更优", "更健康", "更漂亮", "更合适", "对吗", "是不是", "？", "?"]
+        for kw in question_keywords:
+            idx = option.find(kw)
+            if idx != -1:
+                option = option[:idx].strip()
+        return option
+    
+    def extract_options(self, text: str) -> List[str]:
+        """从文本中自动提取选项"""
+        options = []
+        import re
+        
+        # 模式 1: "A. xxx B. xxx C. xxx" 格式
+        letter_pattern = re.compile(r'([A-Za-z])[\.．、]\s*([^A-Za-z，。]+?)(?=\s*[A-Za-z][\.．、]|$)')
+        letter_matches = letter_pattern.findall(text)
+        if letter_matches and len(letter_matches) >= 2:
+            options = [self._clean_option(m[1].strip()) for m in letter_matches]
+            return options
+        
+        # 模式 2: "1. xxx 2. xxx 3. xxx" 格式
+        number_pattern = re.compile(r'(\d+)[\.\、]\s*([^\d，。]+?)(?=\s*\d+[\.．、]|$)')
+        number_matches = number_pattern.findall(text)
+        if number_matches and len(number_matches) >= 2:
+            options = [self._clean_option(m[1].strip()) for m in number_matches]
+            return options
+        
+        # 模式 3: "一. xxx 二. xxx" 格式
+        chinese_pattern = re.compile(r'([一二三四五六七八九十])[\.．、]\s*([^一二三四五六七八九十，。]+?)(?=\s*[一二三四五六七八九十][\.．、]|$)')
+        chinese_matches = chinese_pattern.findall(text)
+        if chinese_matches and len(chinese_matches) >= 2:
+            options = [self._clean_option(m[1].strip()) for m in chinese_matches]
+            return options
+        
+        # 模式 4: "xxx 或者 xxx" 格式（提取两个选项）
+        if "或者" in text:
+            parts = text.split("或者")
+            if len(parts) >= 2:
+                options = [self._clean_option(parts[0].strip()), self._clean_option(parts[1].strip())]
+                return options
+        
+        # 模式 5: "xxx vs xxx" 格式（提取两个选项）
+        if " vs " in text:
+            parts = text.split(" vs ")
+            if len(parts) >= 2:
+                options = [self._clean_option(parts[0].strip()), self._clean_option(parts[1].strip())]
+                return options
+        
+        return []
     
     def collect_judgment(self, question: str, options: List[str], context: Dict = None) -> Dict[str, Any]:
         """收集众包判断"""
         start = time.time()
         context = context or {}
         
-        # 模拟众包反馈
+        # 如果没有选项，尝试从问题中提取
+        if not options:
+            options = self.extract_options(question)
+        
+        if not options:
+            return {
+                "question": question,
+                "options": [],
+                "best_option": None,
+                "confidence": 0.0,
+                "error": "无法提取选项",
+                "duration_ms": (time.time() - start) * 1000,
+            }
+        
         features = self.extract_features(question, options)
+        best_option, confidence = self._vote_heuristic(question, options, features)
         
-        # 简单启发式判断
-        best_option = None
-        confidence = 0.5
-        
-        if features["has_number"]:
-            # 数值类问题倾向于选择包含数字的选项
-            for i, opt in enumerate(options):
-                if any(c.isdigit() for c in opt):
-                    best_option = opt
-                    confidence = 0.7
-                    break
-        elif features["has_question"]:
-            # 问题类倾向于第一个选项
-            best_option = options[0] if options else None
-            confidence = 0.6
-        
-        if best_option is None and options:
-            best_option = options[len(options) // 2]  # 中间选项
-            confidence = 0.4
+        # 更新统计
+        self.statistics["total_judgments"] += 1
+        cat = features["category"]
+        if cat not in self.statistics["category_stats"]:
+            self.statistics["category_stats"][cat] = {"count": 0, "correct": 0}
+        self.statistics["category_stats"][cat]["count"] += 1
         
         return {
             "question": question,
             "options": options,
             "best_option": best_option,
-            "confidence": confidence,
+            "confidence": round(confidence, 3),
             "features": features,
-            "duration_ms": (time.time() - start) * 1000,
+            "category": features["category"],
+            "votes": {opt: 0 for opt in options},
+            "duration_ms": round((time.time() - start) * 1000, 2),
         }
     
     def record_judgment(self, question: str, human_choice: str, correct: bool):
@@ -863,6 +1012,9 @@ class CrowdAnchor:
             "correct": correct,
             "timestamp": time.time(),
         })
+        
+        if correct:
+            self.statistics["correct_judgments"] += 1
 
 
 # ═══════════════════════════════════════════════════════════════════════
