@@ -35,7 +35,10 @@ import logging
 import os
 from typing import Any, Dict, List, Optional, Union, Tuple
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    import laap.agi.numpy_fallback as np
 
 # P1-4 workaround: causal-learn 内部 `tqdm.auto` 在 Windows 上会扫描所有
 # dist-info 的 entry_points.txt,某些损坏的元数据(如 oauthlib)会触发

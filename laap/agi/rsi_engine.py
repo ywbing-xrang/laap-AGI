@@ -30,7 +30,10 @@ from dataclasses import dataclass, field
 from collections import defaultdict, deque
 from enum import Enum
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    import laap.agi.numpy_fallback as np
 
 logger = logging.getLogger("laap.agi.rsi")
 

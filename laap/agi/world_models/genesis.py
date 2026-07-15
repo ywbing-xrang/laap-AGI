@@ -30,7 +30,10 @@ import logging
 import time
 from typing import Any, Dict, List, Optional, Tuple, Union
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    import laap.agi.numpy_fallback as np
 
 try:
     import genesis as gs

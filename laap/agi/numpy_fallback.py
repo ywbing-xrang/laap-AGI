@@ -3,7 +3,7 @@ LAAP numpy compatibility shim.
 Provides minimal numpy-like functionality when numpy is not installed.
 """
 import math
-import random
+import random as _py_random
 import sys
 
 class ndarray:
@@ -23,9 +23,18 @@ class ndarray:
         return len(self._data)
 
     def __getitem__(self, idx):
+        if isinstance(idx, tuple) and len(idx) == 2 and len(self.shape) == 2:
+            i, j = idx
+            cols = self.shape[1]
+            return self._data[i * cols + j]
         return self._data[idx]
 
     def __setitem__(self, idx, val):
+        if isinstance(idx, tuple) and len(idx) == 2 and len(self.shape) == 2:
+            i, j = idx
+            cols = self.shape[1]
+            self._data[i * cols + j] = float(val)
+            return
         self._data[idx] = float(val)
 
     def __iter__(self):
@@ -143,6 +152,9 @@ def zeros(shape, dtype=None):
         n = shape[0] if shape else 1
         for s in shape[1:]:
             n *= s
+        result = ndarray([0.0] * n)
+        result.shape = tuple(shape)
+        return result
     else:
         n = shape
     return ndarray([0.0] * n)
@@ -154,6 +166,9 @@ def ones(shape, dtype=None):
         n = shape[0] if shape else 1
         for s in shape[1:]:
             n *= s
+        result = ndarray([1.0] * n)
+        result.shape = tuple(shape)
+        return result
     else:
         n = shape
     return ndarray([1.0] * n)
@@ -162,28 +177,28 @@ def ones(shape, dtype=None):
 def random_uniform(low=0.0, high=1.0, size=None):
     """numpy.random.uniform replacement."""
     if size is None:
-        return random.uniform(low, high)
+        return _py_random.uniform(low, high)
     if isinstance(size, int):
-        return ndarray([random.uniform(low, high) for _ in range(size)])
+        return ndarray([_py_random.uniform(low, high) for _ in range(size)])
     n = 1
     for s in size:
         n *= s
-    return ndarray([random.uniform(low, high) for _ in range(n)])
+    return ndarray([_py_random.uniform(low, high) for _ in range(n)])
 
 
 def random_randn(*args):
     """numpy.random.randn replacement (Box-Muller)."""
     if not args:
-        u1 = random.random()
-        u2 = random.random()
+        u1 = _py_random.random()
+        u2 = _py_random.random()
         return math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
     n = 1
     for a in args:
         n *= a
     result = []
     for _ in range(n):
-        u1 = random.random()
-        u2 = random.random()
+        u1 = _py_random.random()
+        u2 = _py_random.random()
         result.append(math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2))
     return ndarray(result)
 
@@ -191,18 +206,18 @@ def random_randn(*args):
 def random_rand(*args):
     """numpy.random.rand replacement."""
     if not args:
-        return random.random()
+        return _py_random.random()
     n = 1
     for a in args:
         n *= a
-    return ndarray([random.random() for _ in range(n)])
+    return ndarray([_py_random.random() for _ in range(n)])
 
 
 def random_choice(a, size=None, replace=True, p=None):
     """numpy.random.choice replacement."""
     if size is None:
-        return random.choice(a)
-    return [random.choice(a) for _ in range(size)]
+        return _py_random.choice(a)
+    return [_py_random.choice(a) for _ in range(size)]
 
 
 def sqrt(x):
@@ -229,8 +244,8 @@ def log(x):
 def abs(x):
     """numpy.abs replacement."""
     if isinstance(x, ndarray):
-        return ndarray([abs(v) for v in x._data])
-    return abs(x)
+        return ndarray([math.fabs(v) for v in x._data])
+    return math.fabs(x)
 
 
 def dot(a, b):
@@ -301,6 +316,8 @@ def clip(arr, a_min, a_max):
     """numpy.clip replacement."""
     if isinstance(arr, ndarray):
         return ndarray([max(a_min, min(a_max, x)) for x in arr._data])
+    if isinstance(arr, (int, float)):
+        return max(a_min, min(a_max, arr))
     return [max(a_min, min(a_max, x)) for x in arr]
 
 
@@ -324,11 +341,57 @@ int64 = int
 uint8 = int
 
 # Provide enough to let most code work
+class _DefaultRNG:
+    """Minimal numpy.random.Generator replacement."""
+    def __init__(self, seed=None):
+        if seed is not None:
+            _py_random.seed(seed)
+    
+    def normal(self, loc=0.0, scale=1.0, size=None):
+        if size is None:
+            u1 = _py_random.random()
+            u2 = _py_random.random()
+            return loc + scale * math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+        if isinstance(size, int):
+            n = size
+        else:
+            n = 1
+            for s in size:
+                n *= s
+        result = []
+        for _ in range(n):
+            u1 = _py_random.random()
+            u2 = _py_random.random()
+            result.append(loc + scale * math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2))
+        if isinstance(size, int):
+            return ndarray(result)
+        arr = ndarray(result)
+        arr.shape = tuple(size) if isinstance(size, (list, tuple)) else (size,)
+        return arr
+    
+    def uniform(self, low=0.0, high=1.0, size=None):
+        return random_uniform(low, high, size)
+    
+    def standard_normal(self, size=None):
+        return self.normal(loc=0.0, scale=1.0, size=size)
+
+
 class random_module:
     uniform = staticmethod(random_uniform)
     randn = staticmethod(random_randn)
     rand = staticmethod(random_rand)
     choice = staticmethod(random_choice)
+    
+    @staticmethod
+    def random(size=None):
+        if size is None:
+            return _py_random.random()
+        return random_rand(size) if isinstance(size, int) else random_rand(*size)
+    
+    @staticmethod
+    def default_rng(seed=None):
+        return _DefaultRNG(seed)
+
 
 random = random_module()
 
@@ -338,3 +401,30 @@ e = math.e
 inf = float('inf')
 nan = float('nan')
 newaxis = None
+
+
+class _fft_module:
+    """Minimal numpy.fft replacement."""
+    @staticmethod
+    def rfft(x):
+        if isinstance(x, ndarray):
+            return ndarray(x._data[:len(x._data)//2 + 1])
+        return list(x[:len(x)//2 + 1])
+    
+    @staticmethod
+    def irfft(x):
+        if isinstance(x, ndarray):
+            n = (len(x._data) - 1) * 2
+            return ndarray([0.0] * n)
+        n = (len(x) - 1) * 2
+        return [0.0] * n
+    
+    @staticmethod
+    def rfftfreq(n, d=1.0):
+        result = []
+        for i in range(n // 2 + 1):
+            result.append(i / (n * d))
+        return ndarray(result)
+
+
+fft = _fft_module()

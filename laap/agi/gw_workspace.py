@@ -7,7 +7,10 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import List, Dict, Optional, Callable, Any
 from enum import Enum, auto
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    import laap.agi.numpy_fallback as np
 from collections import deque
 import time
 

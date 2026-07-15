@@ -16,7 +16,10 @@ from __future__ import annotations
 import asyncio
 import time
 import uuid
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    import laap.agi.numpy_fallback as np
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Callable
 

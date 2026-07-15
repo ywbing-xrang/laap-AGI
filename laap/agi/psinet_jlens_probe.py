@@ -29,7 +29,10 @@ from typing import (
     runtime_checkable,
 )
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    import laap.agi.numpy_fallback as np
 
 logger = logging.getLogger("laap.agi.psinet_jlens_probe")
 

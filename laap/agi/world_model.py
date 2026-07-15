@@ -28,7 +28,11 @@ from pathlib import Path
 from abc import ABC, abstractmethod
 from collections import defaultdict, deque
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray
+    import laap.agi.numpy_fallback as np
 
 logger = logging.getLogger("laap.agi.world_model")
 
