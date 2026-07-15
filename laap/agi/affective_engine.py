@@ -1,8 +1,11 @@
 try:
     import numpy as np
+    from numpy import ndarray
 except ImportError:
-    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    from laap.agi.numpy_fallback import ndarray
     import laap.agi.numpy_fallback as np
+
+import math
 
 from enum import Enum
 
@@ -126,17 +129,18 @@ class AffectiveState:
 
         loss_aversion = 1.5
 
-        positive_mask = x >= 0
+        if isinstance(x, ndarray):
+            result = []
+            for v in x:
+                if v >= 0:
+                    result.append(math.tanh(v))
+                else:
+                    result.append(-loss_aversion * math.tanh(-v))
+            return ndarray([max(-1.0, min(1.0, v)) for v in result])
 
-        negative_mask = x < 0
-
-        output = np.zeros_like(x)
-
-        output[positive_mask] = np.tanh(x[positive_mask])
-
-        output[negative_mask] = -loss_aversion * np.tanh(-x[negative_mask])
-
-        return np.clip(output, -1.0, 1.0)
+        if x >= 0:
+            return max(-1.0, min(1.0, math.tanh(x)))
+        return max(-1.0, min(1.0, -loss_aversion * math.tanh(-x)))
 
 
 
@@ -160,7 +164,10 @@ class AffectiveState:
 
         pink = np.fft.irfft(fft_white / np.sqrt(freqs))
 
-        pink = (pink - np.mean(pink)) / np.std(pink)
+        pink_std = np.std(pink)
+        if pink_std == 0:
+            pink_std = 1.0
+        pink = (pink - np.mean(pink)) / pink_std
 
         return pink
 
