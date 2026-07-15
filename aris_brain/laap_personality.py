@@ -93,7 +93,6 @@ PRESETS = {
     },
 }
 
-
 def generate_random_personality(seed_str: str = "") -> dict:
     """生成一个随机但确定的性格（基于种子字符串）。"""
     seed = int(hashlib.md5(seed_str.encode()).hexdigest()[:8], 16)
@@ -111,7 +110,6 @@ def generate_random_personality(seed_str: str = "") -> dict:
     
     return traits
 
-
 def get_nearest_preset(traits: dict) -> str:
     """找到最接近的性格预设。"""
     best_preset = "warm_companion"
@@ -124,7 +122,6 @@ def get_nearest_preset(traits: dict) -> str:
             best_preset = pname
     
     return best_preset
-
 
 def describe_personality(traits: dict) -> str:
     """用自然语言描述一个性格配置。"""
@@ -164,7 +161,6 @@ def describe_personality(traits: dict) -> str:
         parts.append("独立自主")
     
     return "、".join(parts) + "。"
-
 
 def create_personality(
     user_name: str,
@@ -216,13 +212,11 @@ def create_personality(
     
     return personality
 
-
 def save_personality(personality: dict):
     """保存性格配置到文件。"""
     STATE_DIR.mkdir(exist_ok=True)
     path = STATE_DIR / "personality.json"
     path.write_text(json.dumps(personality, ensure_ascii=False, indent=2), encoding='utf-8')
-
 
 def load_personality() -> Optional[dict]:
     """加载已保存的性格配置。"""
@@ -233,7 +227,6 @@ def load_personality() -> Optional[dict]:
         except Exception:
             return None
     return None
-
 
 def format_personality_summary(personality: dict) -> str:
     """格式化性格摘要展示文本。"""
@@ -252,7 +245,6 @@ def format_personality_summary(personality: dict) -> str:
     lines.append(f"  └──────────────────────────────────────────┘")
     
     return "\n".join(lines)
-
 
 if __name__ == "__main__":
     import sys

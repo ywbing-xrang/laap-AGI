@@ -11,14 +11,18 @@ Design by Aris, 2026-07-08
 基于 Ψ-Semiotics 引擎的几何符号学
 """
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple, Any, Set
 import logging
 import time
 
 logger = logging.getLogger("hott_checker")
-
 
 # ════════════════════════════════════════════════════════════
 # HoTT 类型定义
@@ -29,15 +33,12 @@ class TypeExpr:
     def __str__(self): return "Type"
     def __eq__(self, other): return type(self) == type(other)
 
-
-
 @dataclass
 class UniverseType(TypeExpr):
     """类型宇宙 Type_i"""
     level: int = 0
     def __str__(self): return f"Type_{self.level}"
     def __eq__(self, other): return isinstance(other, UniverseType) and self.level == other.level
-
 
 @dataclass
 class PathType(TypeExpr):
@@ -60,7 +61,6 @@ class PathType(TypeExpr):
                 self.source == other.source and
                 self.target == other.target)
 
-
 @dataclass
 class TwoPathType(TypeExpr):
     """
@@ -81,7 +81,6 @@ class TwoPathType(TypeExpr):
                 self.path_source == other.path_source and
                 self.path_target == other.path_target)
 
-
 @dataclass
 class PiType(TypeExpr):
     """
@@ -100,7 +99,6 @@ class PiType(TypeExpr):
                 self.var_name == other.var_name and
                 self.domain == other.domain and
                 self.codomain == other.codomain)
-
 
 @dataclass
 class SigmaType(TypeExpr):
@@ -121,7 +119,6 @@ class SigmaType(TypeExpr):
                 self.domain == other.domain and
                 self.codomain == other.codomain)
 
-
 @dataclass
 class TensorType(TypeExpr):
     """
@@ -135,7 +132,6 @@ class TensorType(TypeExpr):
     
     def __eq__(self, other):
         return isinstance(other, TensorType) and self.shape == other.shape
-
 
 # ════════════════════════════════════════════════════════════
 # 类型上下文 (Context)
@@ -193,7 +189,6 @@ class Context:
             result.update(ctx.type_map)
             ctx = ctx.parent
         return result
-
 
 # ════════════════════════════════════════════════════════════
 # HoTT 类型检查器
@@ -397,7 +392,6 @@ class HoTTTypeChecker:
                 return PathType(s_type, str(s), str(t))
         return None
 
-
 # ════════════════════════════════════════════════════════════
 # Ψ-Semiotics ↔ HoTT 桥
 # ════════════════════════════════════════════════════════════
@@ -557,7 +551,6 @@ class PsiHoTTBridge:
             "type_context_size": len(self.checker.global_ctx.type_map),
             "path_count": len(self.checker.global_ctx.path_map),
         }
-
 
 # ════════════════════════════════════════════════════════════
 # 自测试

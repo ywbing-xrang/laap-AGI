@@ -23,7 +23,6 @@ _engine = None
 _encoder = None
 _cli_available = False
 
-
 def get_engine(dim: int = 1024):
     """获取或初始化Ψ-Semiotics引擎"""
     global _engine
@@ -33,7 +32,6 @@ def get_engine(dim: int = 1024):
         logger.info(f"[Ψ] 引擎初始化 dim={dim}, 符号数={len(_engine.symbols)}")
     return _engine
 
-
 def get_encoder(output_dim: int = 1024):
     """获取结构化语义编码器"""
     global _encoder
@@ -42,7 +40,6 @@ def get_encoder(output_dim: int = 1024):
         _encoder = StructuredSemanticEncoder(output_dim=output_dim)
         logger.info(f"[Ψ] 编码器初始化 dim={output_dim}")
     return _encoder
-
 
 def check_cli():
     """检查CLI是否可运行"""
@@ -54,7 +51,6 @@ def check_cli():
     except Exception as e:
         logger.warning(f"[Ψ] CLI不可用: {e}")
         return False
-
 
 def quick_verify() -> dict:
     """快速验证引擎是否正常工作"""
@@ -89,7 +85,6 @@ def quick_verify() -> dict:
         "semantic_relations": relations,
         "cli_available": _cli_available,
     }
-
 
 # 导入时快速自检
 try:

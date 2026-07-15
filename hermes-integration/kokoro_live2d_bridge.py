@@ -26,7 +26,6 @@ LAAP_API_BASE = os.environ.get("LAAP_API_BASE", "http://localhost:11546")
 KOKORO_BASE = os.environ.get("KOKORO_BASE", "http://localhost:8880")
 LIVE2D_BASE = os.environ.get("LIVE2D_BASE", "http://localhost:7860")  # Gradio/HTTP bridge
 
-
 def get_expression_params(user_input: str) -> dict:
     """Fetch TTS + Live2D params from LAAP."""
     resp = requests.post(
@@ -36,7 +35,6 @@ def get_expression_params(user_input: str) -> dict:
     )
     resp.raise_for_status()
     return resp.json()
-
 
 def get_chat_response(user_input: str, model: str = "laap-core") -> dict:
     """Get a response from LAAP Brain API and include engine metadata."""
@@ -56,7 +54,6 @@ def get_chat_response(user_input: str, model: str = "laap-core") -> dict:
         "text": choice.get("message", {}).get("content", ""),
         "engine": data.get("engine", "laap-core"),
     }
-
 
 def synthesize_speech(text: str, tts_params: dict) -> bytes:
     """Call Kokoro-FastAPI OpenAI-compatible endpoint."""
@@ -89,7 +86,6 @@ def synthesize_speech(text: str, tts_params: dict) -> bytes:
     resp.raise_for_status()
     return resp.content
 
-
 def send_live2d_command(live2d_params: dict) -> dict:
     """Send expression/motion command to wiky-body Live2D bridge."""
     try:
@@ -103,7 +99,6 @@ def send_live2d_command(live2d_params: dict) -> dict:
         return {"status": "endpoint not available", "code": resp.status_code}
     except Exception as e:
         return {"status": "not connected", "error": str(e)}
-
 
 def speak_response(user_input: str, save_path: str = "aris_speech.mp3") -> dict:
     """Full pipeline: LAAP chat -> expression -> Kokoro TTS -> Live2D.
@@ -139,7 +134,6 @@ def speak_response(user_input: str, save_path: str = "aris_speech.mp3") -> dict:
         "live2d": live2d_result,
     }
 
-
 def main():
     parser = argparse.ArgumentParser(description="LAAP → Kokoro + Live2D bridge")
     parser.add_argument("text", help="Text to speak or chat input")
@@ -163,7 +157,6 @@ def main():
     print("\n[Live2D] Sending expression command...")
     result = send_live2d_command(expression.get("live2d", {}))
     print(result)
-
 
 if __name__ == "__main__":
     main()

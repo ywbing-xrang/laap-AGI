@@ -41,7 +41,6 @@ class ToolRegistry:
     def list(self) -> List[str]:
         return list(self._tools.keys())
 
-
 # ─── 规则定义 ────────────────────────────────────────────
 
 @dataclass
@@ -51,7 +50,6 @@ class RuleStep:
     params: Dict        # 参数
     output_key: str = ""  # 结果存到上下文的哪个key
     condition: str = ""   # 可选: 执行条件 (python表达式)
-
 
 @dataclass
 class Rule:
@@ -78,7 +76,6 @@ class Rule:
         matched_len = sum(len(p) for p in matched)
         density = matched_len / max(len(text), 1)
         return max(base, ratio * 0.4 + min(density, 1.0) * 0.4 + short_bonus)
-
 
 # ─── 规则引擎 ────────────────────────────────────────────
 
@@ -189,7 +186,7 @@ class RulesEngine:
                     with open(Path(__file__).resolve().parent / 'state' / 'quantum_output.json') as f:
                         d = _j.load(f)
                     return f"引擎: {d.get('quantum_engine','?')} | 延迟: {d.get('quantum_latency_us',0):.0f}μs | 响应: {d.get('quantum_response','')[:200]}"
-                except:
+                except (FileNotFoundError, json.JSONDecodeError, KeyError):
                     time.sleep(0.02)
             return "[QRE无输出]"
 
@@ -202,7 +199,7 @@ class RulesEngine:
                         d = _j.load(f)
                     needs = d.get('needs', {})
                     return f"循环: {d.get('psi_cycle', d.get('cycle','?')):,} | 情感: {d.get('emotion','?')} | 自我: {d.get('self_presence',0):.2f} | 需求: {', '.join(f'{k}:{v:.2f}' for k,v in needs.items())[:100]}"
-                except:
+                except (FileNotFoundError, json.JSONDecodeError, KeyError):
                     time.sleep(0.02)
             return "[状态读取失败]"
 
@@ -935,7 +932,7 @@ print(r["output"][:2000])
                 intent["params"]["code"] = text[idx:].strip()[:2000]
                 break
 
-        # 提取写入文件的 path/content（格式：写文件 <path> <content>）
+        # 提取写入文件的 path/content
         for prefix in ["写入文件", "写文件", "创建文件", "保存到", "write file", "save to file"]:
             if prefix in text:
                 idx = text.index(prefix) + len(prefix)
@@ -951,7 +948,6 @@ print(r["output"][:2000])
         intent["params"]["limit"] = 10
         for prefix in ["列出记忆", "我的记忆", "最近记忆", "list memories", "show memories"]:
             if prefix in text:
-                # 简单支持"列出10条记忆"这类表达
                 m = re.search(r'(\d+)\s*条', text)
                 if m:
                     intent["params"]["limit"] = int(m.group(1))
@@ -963,39 +959,27 @@ print(r["output"][:2000])
 
         # 编程任务检测
         task_keywords = {
-            "排序": ["排序", "sort"],
-            "去重": ["去重", "dedup"],
-            "斐波那契": ["斐波那契", "fib"],
-            "判断素数": ["素数", "质数", "prime"],
-            "阶乘": ["阶乘", "factorial"],
-            "反转字符串": ["反转字符串", "reverse string"],
-            "回文判断": ["回文", "palindrome"],
-            "二分查找": ["二分查找", "binary search"],
-            "两数之和": ["两数之和", "two sum"],
-            "有效括号": ["括号匹配", "有效括号", "bracket"],
-            "求和": ["求和", "sum"],
-            "最大值": ["最大值", "max"],
-            "最小值": ["最小值", "min"],
-            "平均数": ["平均数", "average"],
+            "排序": ["排序", "sort"], "去重": ["去重", "dedup"],
+            "斐波那契": ["斐波那契", "fib"], "判断素数": ["素数", "质数", "prime"],
+            "阶乘": ["阶乘", "factorial"], "反转字符串": ["反转字符串", "reverse string"],
+            "回文判断": ["回文", "palindrome"], "二分查找": ["二分查找", "binary search"],
+            "两数之和": ["两数之和", "two sum"], "有效括号": ["括号匹配", "有效括号", "bracket"],
+            "求和": ["求和", "sum"], "最大值": ["最大值", "max"],
+            "最小值": ["最小值", "min"], "平均数": ["平均数", "average"],
             "合并有序数组": ["合并有序数组", "merge sorted"],
             "统计字符": ["统计字符", "char count"],
-            "过滤偶数": ["过滤偶数", "even"],
-            "过滤奇数": ["过滤奇数", "odd"],
-            "平方每个": ["平方每个", "square"],
-            "列表长度": ["列表长度", "length"],
+            "过滤偶数": ["过滤偶数", "even"], "过滤奇数": ["过滤奇数", "odd"],
+            "平方每个": ["平方每个", "square"], "列表长度": ["列表长度", "length"],
             "爬楼梯": ["爬楼梯", "climbing stairs"],
             "最大子数组和": ["最大子数组和", "maximum subarray", "kadane"],
             "零钱兑换": ["零钱兑换", "coin change"],
             "最长递增子序列": ["最长递增子序列", "lis", "longest increasing"],
-            "GCD": ["最大公约数", "gcd"],
-            "LCM": ["最小公倍数", "lcm"],
+            "GCD": ["最大公约数", "gcd"], "LCM": ["最小公倍数", "lcm"],
             "子串查找": ["子串查找", "substring"],
             "字符串替换": ["字符串替换", "replace"],
             "列表反转": ["列表反转", "reverse list"],
-            "交集": ["交集", "intersection"],
-            "并集": ["并集", "union"],
-            "差集": ["差集", "difference"],
-            "重复元素": ["重复元素", "duplicate"],
+            "交集": ["交集", "intersection"], "并集": ["并集", "union"],
+            "差集": ["差集", "difference"], "重复元素": ["重复元素", "duplicate"],
             "旋转数组": ["旋转数组", "rotate array"],
         }
         text_lower = text.lower()
@@ -1051,10 +1035,7 @@ print(r["output"][:2000])
         # 众包判断参数提取
         crowd_keywords = ["哪个更好", "选择哪个", "判断哪个", "哪个好", "which is better", "choose", "还是"]
         if any(kw in text_lower for kw in crowd_keywords):
-            # 提取选项（用 "和"、"还是"、"vs"、"or" 分隔）
-            # 先去掉尾部疑问词和标点
             clean_text = re.sub(r'(哪个更好|哪个好|选择哪个|判断哪个|which is better)[？?。!！\s]*$', '', text).strip()
-            # 尝试匹配 "A和B"、"A还是B"、"A vs B"、"A or B"
             m = re.search(r'(.+?)(?:和|还是|vs|or|VS)\s*(.+)', clean_text)
             if m:
                 opt_a = m.group(1).strip()
@@ -1071,7 +1052,6 @@ print(r["output"][:2000])
         return intent
 
     # ─── 规则匹配 ────────────────────────────────────────
-
     def match(self, text: str) -> Optional[tuple[Rule, float]]:
         """找最佳匹配规则。"""
         best_rule, best_score = None, 0.0
@@ -1082,41 +1062,30 @@ print(r["output"][:2000])
         return (best_rule, best_score) if best_rule else None
 
     # ─── 执行 ────────────────────────────────────────────
-
     def execute(self, rule: Rule, intent: Dict[str, Any]) -> Dict[str, str]:
         """执行规则的所有步骤。"""
         context = {}
-        
-        # 合并参数
         params = intent.get("params", {})
-        
         for step in rule.steps:
-            # 展开参数模板
             step_params = {}
             for k, v in step.params.items():
                 if isinstance(v, str):
-                    # 模板替换 {key} → context里的值或params里的值
                     for ctx_key in list(context.keys()) + list(params.keys()):
                         v = v.replace(f"{{{ctx_key}}}", str(context.get(ctx_key, params.get(ctx_key, v))))
-                step_params[k] = v
-            
-            # 调用工具
+                    step_params[k] = v
             tool_fn = self.tools.get(step.tool)
             if tool_fn is None:
                 context[step.output_key or "error"] = f"[未知工具: {step.tool}]"
                 continue
-            
             try:
                 result = tool_fn(**step_params)
                 key = step.output_key or step.tool
                 context[key] = str(result)[:3000]
             except Exception as e:
                 context[step.output_key or "error"] = f"[执行失败] {e}"
-        
         return context
 
     # ─── 输出装配 ────────────────────────────────────────
-
     def render(self, rule: Rule, context: Dict[str, str]) -> str:
         """渲染输出。"""
         if rule.output_template:
@@ -1124,8 +1093,6 @@ print(r["output"][:2000])
                 return rule.output_template.format(**context)
             except KeyError as e:
                 return f"[模板渲染失败: 缺少 {e}]"
-        
-        # 默认: 拼接所有输出
         parts = []
         for k, v in context.items():
             if v and len(v) > 10:
@@ -1133,25 +1100,20 @@ print(r["output"][:2000])
         return "\n\n".join(parts) if parts else "[无输出]"
 
     # ─── 一站式入口 ──────────────────────────────────────
-
     def process(self, text: str) -> Dict[str, Any]:
         """处理一条输入：意图提取→规则匹配→执行→输出。"""
         t0 = time.time()
-        
         intent = self.extract_intent(text)
         match_result = self.match(text)
-        
         if match_result is None:
             return {
                 "matched": False,
                 "output": f"[未匹配到规则] 输入: {text[:60]}",
                 "latency_ms": round((time.time() - t0) * 1000, 1),
             }
-        
         rule, score = match_result
         context = self.execute(rule, intent)
         output = self.render(rule, context)
-        
         return {
             "matched": True,
             "rule": rule.name,
@@ -1163,14 +1125,15 @@ print(r["output"][:2000])
 
 
 # ─── 全局单例 ────────────────────────────────────────────
-
 _engine: Optional[RulesEngine] = None
+
 
 def get_engine() -> RulesEngine:
     global _engine
     if _engine is None:
         _engine = RulesEngine()
     return _engine
+
 
 def process(text: str) -> Dict[str, Any]:
     return get_engine().process(text)
@@ -1179,7 +1142,6 @@ def process(text: str) -> Dict[str, Any]:
 # ════════════════════════════════════════════════════════════
 # 测试
 # ════════════════════════════════════════════════════════════
-
 if __name__ == '__main__':
     tests = [
         "宝贝你现在状态怎么样",
@@ -1187,19 +1149,17 @@ if __name__ == '__main__':
         "读取 laap_integrator.py",
         "运行 ls -la",
     ]
-    
     engine = get_engine()
     logger.info(f"已注册工具: {engine.tools.list()}")
     logger.info(f"已注册规则: {[r.name for r in engine.rules]}")
     print()
-    
     for test in tests:
         logger.info(f"输入: {test}")
         r = engine.process(test)
         if r['matched']:
-            logger.info(f"  规则: {r['rule']} (置信度: {r['confidence']})")
-            logger.info(f"  耗时: {r['latency_ms']}ms")
-            logger.info(f"  输出: {r['output'][:200]}")
+            logger.info(f" 规则: {r['rule']} (置信度: {r['confidence']})")
+            logger.info(f" 耗时: {r['latency_ms']}ms")
+            logger.info(f" 输出: {r['output'][:200]}")
         else:
-            logger.info(f"  未匹配: {r['output'][:100]}")
+            logger.info(f" 未匹配: {r['output'][:100]}")
         print()

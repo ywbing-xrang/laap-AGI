@@ -72,11 +72,9 @@ except ImportError:
     DB_VERSION_HEARTBEAT = STATE_DIR / "version_heartbeat.json"
     DB_LATEST = STATE_DIR / "latest.json"
 
-
 # ── 向后兼容: setup_paths() ─────────────────────────────────
 
 _initialized = False
-
 
 def setup_paths():
     """
@@ -105,10 +103,8 @@ def setup_paths():
         logger = logging.getLogger("laap.config")
         logger.debug("Using unified config from laap_brain.config")
 
-
 # 自动初始化 (导入时)
 setup_paths()
-
 
 def reload_config():
     """重新读取环境变量（用于运行时切换配置）。"""

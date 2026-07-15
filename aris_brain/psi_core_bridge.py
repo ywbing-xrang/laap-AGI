@@ -41,7 +41,6 @@ logger = logging.getLogger("aris.psi_core_bridge")
 _global_bus: Optional[CognitiveBus] = None
 _bus_lock = threading.Lock()
 
-
 def get_global_bus() -> CognitiveBus:
     """获取/创建全局 CognitiveBus 单例。所有模块共享此实例。"""
     global _global_bus
@@ -57,7 +56,6 @@ def get_global_bus() -> CognitiveBus:
                 except ImportError:
                     pass  # 可选模块，降级处理
     return _global_bus
-
 
 # ── PSI Core 状态映射 ────────────────────────────────────
 
@@ -82,7 +80,6 @@ ATTENTION_MAP = {
     "idle": AttentionFocus.IDLE,
 }
 
-
 def _parse_psi_state(filepath: str) -> Optional[Dict[str, Any]]:
     """安全读取 psi_core 的 state/latest.json。"""
     try:
@@ -99,7 +96,6 @@ def _parse_psi_state(filepath: str) -> Optional[Dict[str, Any]]:
     except (json.JSONDecodeError, IOError, OSError) as e:
         logger.debug(f"[PsiCoreBridge] 读取 state 失败: {e}")
         return None
-
 
 def _map_to_snapshot(psi_state: Dict[str, Any]) -> CognitiveStateSnapshot:
     """将 psi_core 的 EngineOutput/state 映射到 CognitiveStateSnapshot。"""
@@ -153,9 +149,7 @@ def _map_to_snapshot(psi_state: Dict[str, Any]) -> CognitiveStateSnapshot:
         narrative=narrative,
     )
 
-
 # ── 桥接器类 ─────────────────────────────────────────────
-
 
 class PsiCoreBridge:
     """将 psi_core 状态发布到 LAAP AGI CognitiveBus。
@@ -316,13 +310,11 @@ class PsiCoreBridge:
             f"alive={self._running}"
         )
 
-
 # ════════════════════════════════════════════════════════════
 # 便捷接口（供 laap_integrator.py 和 from...import 使用）
 # ════════════════════════════════════════════════════════════
 
 _bridge_instance: Optional[PsiCoreBridge] = None
-
 
 def get_bridge() -> PsiCoreBridge:
     """获取/创建全局 psi_core 桥接器实例。"""
@@ -331,13 +323,11 @@ def get_bridge() -> PsiCoreBridge:
         _bridge_instance = PsiCoreBridge()
     return _bridge_instance
 
-
 def start_bridge():
     """启动桥接（供 laap_integrator 调用）。"""
     bridge = get_bridge()
     bridge.start()
     return bridge
-
 
 def stop_bridge():
     """停止桥接。"""
@@ -345,7 +335,6 @@ def stop_bridge():
     if _bridge_instance:
         _bridge_instance.stop()
         _bridge_instance = None
-
 
 def publish_psi_state() -> bool:
     """单次发布（供 CognitiveBus before_turn 调用）。"""

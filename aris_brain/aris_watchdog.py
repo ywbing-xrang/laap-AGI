@@ -269,7 +269,7 @@ def stop_one(pdef: dict):
         try:
             proc.terminate()
             proc.wait(timeout=5)
-        except:
+        except (ProcessLookupError, TimeoutError):
             try:
                 proc.kill()
                 proc.wait(timeout=3)

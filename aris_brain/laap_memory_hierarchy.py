@@ -40,7 +40,6 @@ SHORT_TERM_SESSION_MAX = 200     # 短期记忆最多200个会话摘要
 LONG_TERM_MAX_FACTS = 10000      # 长期记忆最多10000个事实
 CONSOLIDATION_INTERVAL = 20      # 每20条消息检查一次合并
 
-
 def init_memory(user_name: str) -> dict:
     """初始化记忆系统。"""
     return {
@@ -64,7 +63,6 @@ def init_memory(user_name: str) -> dict:
         }
     }
 
-
 def load_memory() -> Optional[dict]:
     """加载记忆。"""
     path = STATE_DIR / "memory_hierarchy.json"
@@ -75,12 +73,10 @@ def load_memory() -> Optional[dict]:
             return None
     return None
 
-
 def save_memory(memory: dict):
     STATE_DIR.mkdir(exist_ok=True)
     path = STATE_DIR / "memory_hierarchy.json"
     path.write_text(json.dumps(memory, ensure_ascii=False, indent=2), encoding='utf-8')
-
 
 def _compute_emotional_weight(text: str) -> float:
     """计算一条消息的情感强度 (0-1)。"""
@@ -92,7 +88,6 @@ def _compute_emotional_weight(text: str) -> float:
     medium = sum(1 for w in medium_words if w in text)
     
     return min(1.0, (strong * 0.3 + medium * 0.15))
-
 
 def _extract_facts(text: str, speaker: str) -> list:
     """从文本中提取可验证的事实陈述。"""
@@ -121,7 +116,6 @@ def _extract_facts(text: str, speaker: str) -> list:
                 })
     
     return facts
-
 
 def add_to_memory(user_msg: str, aris_response: str = "") -> dict:
     """添加一条对话到记忆系统。自动管理分层和合并。"""
@@ -175,7 +169,6 @@ def add_to_memory(user_msg: str, aris_response: str = "") -> dict:
     save_memory(memory)
     return memory
 
-
 def _consolidate(memory: dict):
     """将最旧的工作记忆压缩为短期记忆摘要。"""
     if len(memory["working_memory"]) < 20:
@@ -215,7 +208,6 @@ def _consolidate(memory: dict):
         memory["short_term"].sort(key=lambda x: x["avg_emotion"])
         memory["short_term"] = memory["short_term"][-SHORT_TERM_SESSION_MAX:]
 
-
 def _forget(memory: dict):
     """遗忘机制：移除低情感、低召回、陈旧的事实。"""
     facts = memory["long_term"]["facts"]
@@ -227,7 +219,7 @@ def _forget(memory: dict):
         try:
             ts = datetime.fromisoformat(fact.get("timestamp", datetime.now().isoformat()))
             age_hours = (datetime.now() - ts).total_seconds() / 3600
-        except:
+        except (ValueError, KeyError):
             pass
         
         # 保留分数 = 情感权重 + 召回次数 - 时间衰减
@@ -250,7 +242,6 @@ def _forget(memory: dict):
             if word not in memory["long_term"]["semantic_index"]:
                 memory["long_term"]["semantic_index"][word] = []
             memory["long_term"]["semantic_index"][word].append(i)
-
 
 def recall(query: str, top_k: int = 5) -> dict:
     """
@@ -320,7 +311,6 @@ def recall(query: str, top_k: int = 5) -> dict:
     save_memory(memory)  # 保存更新后的召回计数
     return results
 
-
 def get_recalled_context(query: str, max_turns: int = 5) -> str:
     """
     获取格式化的召回上下文，用于注入到对话中。
@@ -356,7 +346,6 @@ def get_recalled_context(query: str, max_turns: int = 5) -> str:
                 parts.append(f"[曾聊过] {topics}")
     
     return "\n".join(parts)
-
 
 if __name__ == "__main__":
     print("=" * 55)

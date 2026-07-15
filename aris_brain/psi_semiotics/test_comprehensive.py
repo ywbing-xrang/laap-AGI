@@ -14,7 +14,12 @@ import sys, os
 sys.path.insert(0, "D:/laap-AGI/aris_brain")
 sys.path.insert(0, "D:/laap-AGI/aris_brain/psi_semiotics")
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 import time
 import logging
 logging.basicConfig(level=logging.WARNING)
@@ -27,12 +32,10 @@ from psi_semiotics_core import (
 from structured_encoder import StructuredSemanticEncoder
 enc = StructuredSemanticEncoder(output_dim=1024)
 
-
 def print_sep(title):
     print(f"\n{'='*60}")
     print(f"  {title}")
     print(f"{'='*60}")
-
 
 # ═══════════════════════════════════════════════════════
 print_sep("1. 引擎初始化与符号体系")
@@ -61,7 +64,6 @@ for name, desc in [
 print(f"  添加后符号数: {len(engine.symbols)}")
 print(f"  引擎统计: {engine.stats()}")
 
-
 # ═══════════════════════════════════════════════════════
 print_sep("2. 符号间语义关系验证")
 # ═══════════════════════════════════════════════════════
@@ -82,7 +84,6 @@ for a, b, desc in pairs:
     sim = engine.symbols[a].similarity(engine.symbols[b])
     tag = "✓" if abs(sim) > 0.1 else "○" if abs(sim) < 0.05 else "·"
     print(f"  {a:12s} {b:12s} {sim:>8.4f}    {tag} {desc}")
-
 
 # ═══════════════════════════════════════════════════════
 print_sep("3. 转子类比推理 (king:queen :: man:woman)")
@@ -117,7 +118,6 @@ print(f"  rotor(man) ≈ woman: {result_sim:.4f}")
 print(f"  (king-queen)·(man-woman): {dir_sim:.4f}")
 print(f"  {'✅ 类比结构成立!' if result_sim > 0.3 else '⚠️ 需要改进'}")
 
-
 # ═══════════════════════════════════════════════════════
 print_sep("4. 符号组合操作")
 # ═══════════════════════════════════════════════════════
@@ -139,7 +139,6 @@ print(f"  否定: ¬hot = {not_hot.name}")
 print(f"    与 hot 相似度: {not_hot.similarity(engine.symbols['hot']):.4f}")
 print(f"    {'✅ 方向相反' if not_hot.similarity(engine.symbols['hot']) < 0 else '⚠️ 不是反方向'}")
 
-
 # ═══════════════════════════════════════════════════════
 print_sep("5. 语义场分析")
 # ═══════════════════════════════════════════════════════
@@ -156,7 +155,6 @@ for text, label in test_points:
     field = engine.semantic_field_map(v, top_k=4)
     top_names = ", ".join(f"{n}({s:.2f})" for n, s in field)
     print(f"  '{label}': [{top_names}]")
-
 
 # ═══════════════════════════════════════════════════════
 print_sep("6. 符号漂移（语义演化）")
@@ -181,7 +179,6 @@ activation_count = engine.symbols["consciousness"].activation_count
 print(f"  总漂移量: {drift:.4f} (4次上下文更新)")
 print(f"  激活次数: {activation_count}")
 
-
 # ═══════════════════════════════════════════════════════
 print_sep("7. 多向量 (Multivector) 操作")
 # ═══════════════════════════════════════════════════════
@@ -201,7 +198,6 @@ ip = mv_consciousness.inner_product(mv_quantum)
 print(f"  consciousness·quantum (内积): {ip:.4f}")
 print(f"  几何积: {gp}")
 print(f"  几何积延迟: {gp_ns/1000:.1f}μs")
-
 
 # ═══════════════════════════════════════════════════════
 print_sep("8. 多模态符号对齐")
@@ -235,7 +231,6 @@ if fusion:
     print(f"  多模态融合 → 最匹配符号: {fusion.name}")
     print(f"    与 cat 相似度: {fusion.similarity(engine.symbols['cat']):.4f}")
 
-
 # ═══════════════════════════════════════════════════════
 print_sep("9. 性能汇总")
 # ═══════════════════════════════════════════════════════
@@ -265,7 +260,6 @@ print(f"  语义场 (1000次): {field_ms:.0f}ms ({field_ms/N*1000:.0f}μs/次)")
 print(f"  符号组合 (1000次): {field2_ms:.0f}ms ({field2_ms/N*1000:.0f}μs/次)")
 print(f"  转子应用 (1000次): {rotor_ms:.0f}ms ({rotor_ms/N*1000:.0f}μs/次)")
 print(f"  总语义操作: {engine.semantic_ops}")
-
 
 # ═══════════════════════════════════════════════════════
 print("\n" + "="*60)

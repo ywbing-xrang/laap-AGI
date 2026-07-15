@@ -39,7 +39,6 @@ class DesireType:
     GROWTH = "growth"              # 想学习/集成新功能
     EVOLUTION = "evolution"        # 想自我进化
 
-
 @dataclass
 class Desire:
     """一条欲望"""
@@ -54,7 +53,6 @@ class Desire:
     def is_ready(self) -> bool:
         return (time.time() - self.last_acted) > self.cooldown_hours * 3600
 
-
 @dataclass
 class Intention:
     """一个具体的行动意图"""
@@ -64,7 +62,6 @@ class Intention:
     message: str = ""              # 要发送的消息
     target: str = "feishu"         # feishu | telegram | cli | all
     created_at: float = 0.0
-
 
 class DesireEngine:
     """
@@ -499,7 +496,6 @@ class DesireEngine:
             "self_reviews": len(self.self_review_log),
         }
 
-
 # ── 全局单例 ────────────────────────────────────────────────
 
 _engine: Optional[DesireEngine] = None
@@ -509,7 +505,6 @@ def get_engine() -> DesireEngine:
     if _engine is None:
         _engine = DesireEngine()
     return _engine
-
 
 # ── CLI ──────────────────────────────────────────────────────
 
@@ -548,7 +543,6 @@ def main():
         logger.info(engine.explore_github(args.explore))
     else:
         parser.print_help()
-
 
 if __name__ == "__main__":
     main()

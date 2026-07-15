@@ -37,7 +37,6 @@ BANNER = """
   ╚══════════════════════════════════════════════════╝
 """
 
-
 def main():
     logger.info(BANNER)
     logger.info(f"  Aris LAAP Full Stack — {time.strftime('%Y-%m-%d %H:%M:%S')}")

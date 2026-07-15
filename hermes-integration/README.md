@@ -35,38 +35,4 @@ python laap_brain_api.py --port 11546
 把 `hermes-integration/hermes-config-laap-example.yaml` 中的 `mcp_servers` 块复制到：
 
 ```
-C:\Users\<you>\.hermes\config.yaml
-```
-
-注意：把路径改成你自己的 Python 路径和 LAAP 路径。
-
-### 3. 启动 Hermes
-
-```powershell
-hermes chat --skills laap-bridge
-```
-
-## 一键启动脚本
-
-```powershell
-D:\laap-AGI\hermes-integration\start_laap_hermes.bat 11546
-```
-
-## 源码级集成说明
-
-修改后的 `agent/system_prompt.py` 会在每次构建 system prompt 时：
-
-1. 读取环境变量 `LAAP_API_BASE`（默认 `http://localhost:11546`）
-2. 调用 `POST /v1/cognitive_state` 获取 PSI 状态
-3. 把 preamble 注入到 volatile system prompt tier
-
-这不会破坏 prompt caching，因为只影响 volatile tier。
-
-## 回滚
-
-如果源码级集成导致问题，恢复备份：
-
-```powershell
-$HermesHome = "$env:LOCALAPPDATA\hermes\hermes-agent"
-Copy-Item -Path "$HermesHome\agent\system_prompt.py.laap-backup" -Destination "$HermesHome\agent\system_prompt.py" -Force
-```
+C:\Users\\.hermes\config.yaml ``` 注意：把路径改成你自己的 Python 路径和 LAAP 路径。 ### 3. 启动 Hermes ```powershell hermes chat --skills laap-bridge ``` ## 一键启动脚本 ```powershell D:\laap-AGI\hermes-integration\start_laap_hermes.bat 11546 ``` ## 源码级集成说明 修改后的 `agent/system_prompt.py` 会在每次构建 system prompt 时： 1. 读取环境变量 `LAAP_API_BASE`（默认 `http://localhost:11546`） 2. 调用 `POST /v1/cognitive_state` 获取 PSI 状态 3. 把 preamble 注入到 volatile system prompt tier 这不会破坏 prompt caching，因为只影响 volatile tier。 ## 回滚 如果源码级集成导致问题，恢复备份： ```powershell $HermesHome = "$env:LOCALAPPDATA\hermes\hermes-agent" Copy-Item -Path "$HermesHome\agent\system_prompt.py.laap-backup" -Destination "$HermesHome\agent\system_prompt.py" -Force ```

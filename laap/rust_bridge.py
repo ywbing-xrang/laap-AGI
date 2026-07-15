@@ -11,7 +11,6 @@ from typing import Any, Dict, List
 
 logger = logging.getLogger("laap.rust_bridge")
 
-
 class _StubBridge:
     """Rust 桥接的纯 Python fallback，返回空结果以保证导入可用。"""
 
@@ -31,9 +30,7 @@ class _StubBridge:
     def __bool__(self) -> bool:
         return False
 
-
 _BRIDGE = None
-
 
 def get_bridge() -> _StubBridge:
     """返回 Rust 桥接实例；原生扩展不可用时返回 stub 实例。"""

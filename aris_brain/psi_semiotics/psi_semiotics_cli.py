@@ -17,7 +17,12 @@ import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 import json
 import time
 import logging

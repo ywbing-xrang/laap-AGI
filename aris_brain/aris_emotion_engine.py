@@ -129,7 +129,6 @@ class MoodState:
             elif key in ("acetylcholine",):
                 self._curiosity_drive = max(0, min(1, self._curiosity_drive + value * 0.01))
 
-
 class MoodSystem:
     """宏观情感系统 — 3维指标代替7激素化学模拟
 
@@ -197,7 +196,6 @@ class MoodSystem:
             "curiosity": round(m._curiosity_drive, 2),
         }
 
-
 # ════════════════════════════════════════════════════════════
 # 第二部分: 马斯洛需求层次
 # ════════════════════════════════════════════════════════════
@@ -215,7 +213,6 @@ class NeedLevel(Enum):
     def from_string(cls, s: str):
         mapping = {e.name.lower(): e for e in cls}
         return mapping.get(s.lower(), cls.COGNITIVE)
-
 
 @dataclass
 class NeedState:
@@ -247,7 +244,6 @@ class NeedState:
         if gain > 0:
             self.satisfaction_history.append({"ts": time.time(), "gain": gain, "source": source})
         return gain
-
 
 class NeedHierarchy:
     """马斯洛7层需求层次系统 — 底层抑制高层"""
@@ -320,7 +316,6 @@ class NeedHierarchy:
             for level, need in self.needs.items()
         }
 
-
 # ════════════════════════════════════════════════════════════
 # 第三部分: 意识模式
 # ════════════════════════════════════════════════════════════
@@ -330,7 +325,6 @@ class ConsciousnessMode(Enum):
     DELIBERATIVE = 2   # 审慎式: 目标-计划, 常规
     REFLECTIVE = 3     # 反射式: 元认知监控, 学习
     TRANSCENDENT = 4   # 超越式: 自我修改, 高峰
-
 
 class ConsciousnessModeSystem:
     def __init__(self):
@@ -362,7 +356,6 @@ class ConsciousnessModeSystem:
 
     def get_state(self) -> Dict:
         return {"mode": self.mode.name, "transcendence_count": self.transcendence_count}
-
 
 # ════════════════════════════════════════════════════════════
 # 第四部分: 镜像神经元系统
@@ -425,7 +418,6 @@ class MirrorNeuronSystem:
             ) if self.mirror_pool else 0,
         }
 
-
 # ════════════════════════════════════════════════════════════
 # 第五部分: 躯体标记系统
 # ════════════════════════════════════════════════════════════
@@ -460,7 +452,6 @@ class SomaticMarkerSystem:
             "total_markers": len(self.markers),
             "recent": list(self.markers.keys())[-5:] if self.markers else [],
         }
-
 
 # ════════════════════════════════════════════════════════════
 # 第六部分: 统一情感引擎
@@ -838,7 +829,6 @@ class EmotionEngine:
             "development": self.development.get_state() if hasattr(self, 'development') else {},
         }
 
-
 # ── 全局单例 ────────────────────────────────────────────────
 
 _engine: Optional[EmotionEngine] = None
@@ -848,7 +838,6 @@ def get_engine() -> EmotionEngine:
     if _engine is None:
         _engine = EmotionEngine()
     return _engine
-
 
 # ════════════════════════════════════════════════════════════
 # CLI 入口

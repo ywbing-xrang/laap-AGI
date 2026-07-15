@@ -37,7 +37,6 @@ print(f"  监听: DNS:53  HTTP:443  MQTT:{MQTT_PORT}", flush=True)
 print(f"  重定向: {', '.join(REDIRECT_DOMAINS)} → {LOCAL_IP}", flush=True)
 print(f"  等待小智连接...", flush=True)
 
-
 # ═══════════════════════════════════════════════════
 # DNS Redirector
 # ═══════════════════════════════════════════════════
@@ -118,7 +117,6 @@ class DNSRedirector:
                         self.sock.sendto(resp, addr)
             except:
                 pass
-
 
 # ═══════════════════════════════════════════════════
 # OTA HTTP 拦截代理 (443)
@@ -217,7 +215,6 @@ class OTAInterceptor:
                 client.close()
             except:
                 pass
-
 
 # ═══════════════════════════════════════════════════
 # MQTT Proxy (1883)
@@ -384,7 +381,6 @@ class MQTTProxy:
                 threading.Thread(target=self.handle_client, args=(c, a), daemon=True).start()
             except:
                 pass
-
 
 # ═══════════════════════════════════════════════════
 # Main

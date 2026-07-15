@@ -107,7 +107,6 @@ MODELS = {
 _DEFAULT_MODELS_DIR = str(Path(__file__).resolve().parents[3] / "laap_models")
 INSTALL_DIR = os.path.abspath(os.environ.get("LAAP_MODELS_DIR", _DEFAULT_MODELS_DIR))
 
-
 def list_available_models() -> Dict:
     """列出所有可下载的模型"""
     return {
@@ -120,7 +119,6 @@ def list_available_models() -> Dict:
         }
         for name, info in MODELS.items()
     }
-
 
 def download_model(model_name: str, 
                    quantization: str = "Q4_K_M",
@@ -184,7 +182,6 @@ def download_model(model_name: str,
         print(f"  3. 使用 quantize.py 量化")
         return None
 
-
 def setup_llamacpp_psi(model_path: str, psi_enabled: bool = True):
     """
     为已下载的模型配置 PSI 植入运行环境。
@@ -236,7 +233,6 @@ if __name__ == "__main__":
     print(f"  result = psi_llm.generate('你好')")
     return script_path
 
-
 if __name__ == "__main__":
     print("=" * 60)
     print("PSI Model Downloader — 可用模型")
@@ -253,5 +249,5 @@ if __name__ == "__main__":
 
     print(f"\n{'=' * 60}")
     print("安装目录:", INSTALL_DIR)
-    print("使用: python3 psi_downloader.py <model_name> [quantization]")
+    print("使用: python3 psi_downloader.py  [quantization]")
     print("例如: python3 psi_downloader.py qwen2.5-72b Q4_K_M")

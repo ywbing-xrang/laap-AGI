@@ -18,7 +18,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 import time, math, random
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 from typing import Optional
 import json, os
 
@@ -293,7 +298,6 @@ class V12DenseKernel:
         best = max(counts, key=counts.get)
         return best if counts[best] > 0 else 'unknown'
 
-
 class ArisLMv12:
     """V12 Conversational Engine — fully dense kernel."""
     
@@ -475,7 +479,6 @@ class ArisLMv12:
             'unknown': '嗯？我在听～',
         }
         return defaults.get(lang, '嗯？我在听～')
-
 
 # ══════════════════════════════════════════
 # SELF-TEST

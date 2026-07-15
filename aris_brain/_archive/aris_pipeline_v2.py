@@ -29,7 +29,6 @@ print(f"  DNS: {', '.join(REDIRECT_DOMAINS)} → {LOCAL_IP}", flush=True)
 print(f"  MQTT: 0.0.0.0:{LISTEN_PORT} → mosquitto:{LOCAL_MQTT_PORT}", flush=True)
 print(f"  等待小智连接...", flush=True)
 
-
 # ═══════════════════════════════════════════════════
 # DNS Redirector
 # ═══════════════════════════════════════════════════
@@ -130,7 +129,6 @@ class DNSRedirector:
                         self.sock.sendto(resp, addr)
             except:
                 pass
-
 
 # ═══════════════════════════════════════════════════
 # MQTT Transparent Proxy
@@ -311,7 +309,6 @@ class MQTTProxy:
                 t.start()
             except:
                 pass
-
 
 # ═══════════════════════════════════════════════════
 # Main

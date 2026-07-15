@@ -20,7 +20,12 @@ import logging
 import os
 import time
 import hashlib
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 from datetime import datetime, timezone
 from typing import Dict, Optional
 
@@ -89,7 +94,6 @@ class PSIState:
     def need_vector(self) -> list:
         """返回有序需求向量"""
         return [self.needs[n] for n in NEED_NAMES]
-
 
 class PsiBridge:
     """PSI-JSpace 桥接器主类"""
@@ -312,13 +316,11 @@ class PsiBridge:
                 parts.append(f"{name}↓({v:.2f})")
         return " ".join(parts) if parts else "平衡"
 
-
 # ═══════════════════════════════════════════
 # 快捷 API
 # ═══════════════════════════════════════════
 
 _bridge_instance = None
-
 
 def get_bridge() -> PsiBridge:
     """获取桥接器全局单例"""
@@ -327,11 +329,9 @@ def get_bridge() -> PsiBridge:
         _bridge_instance = PsiBridge()
     return _bridge_instance
 
-
 def load_psi_state() -> Dict:
     """加载完整 PSI 状态"""
     return get_bridge().save_state()  # 返回当前状态
-
 
 def cognitive_step(input_text: str = "", hints: Optional[Dict] = None) -> Dict:
     """执行一轮认知循环 → 返回更新后的状态"""
@@ -339,11 +339,9 @@ def cognitive_step(input_text: str = "", hints: Optional[Dict] = None) -> Dict:
     bridge.run_cognitive_cycle(input_text, hints)
     return bridge.save_state()
 
-
 def get_prompt_preamble() -> str:
     """获取本轮系统提示前缀"""
     return get_bridge().generate_prompt_preamble()
-
 
 if __name__ == "__main__":
     # 测试

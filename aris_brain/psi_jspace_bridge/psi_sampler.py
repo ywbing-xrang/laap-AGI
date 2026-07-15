@@ -16,7 +16,11 @@ import time
 import random
 from typing import Dict, List, Optional, Callable
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
 
 # 添加桥接器路径
 BRIDGE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -87,7 +91,6 @@ DEFAULT_SAMPLING = {
     "mirostat_mode": 2,
     "mirostat_tau": 2.0,
 }
-
 
 # ═══════════════════════════════════════════════════════════
 # 核心：PSI 采样调制器
@@ -224,7 +227,6 @@ class PsiSampler:
     def get_history(self, limit: int = 10) -> List[Dict]:
         return self._history[-limit:]
 
-
 # ═══════════════════════════════════════════════════════════
 # llama.cpp 集成包装器
 # ═══════════════════════════════════════════════════════════
@@ -311,7 +313,6 @@ class PsiLlamaCppWrapper:
     @property
     def psi_state(self):
         return self.bridge.state
-
 
 # ═══════════════════════════════════════════════════════════
 # 测试（模拟）

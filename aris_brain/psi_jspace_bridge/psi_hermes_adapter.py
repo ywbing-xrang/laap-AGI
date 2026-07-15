@@ -26,7 +26,6 @@ from psi_bridge import (
 
 STATE_PATH = os.path.join(BRIDGE_DIR, "psi_state.json")
 
-
 # ═══════════════════════════════════════════════════════════
 # 高层 API — 对话回合级
 # ═══════════════════════════════════════════════════════════
@@ -56,7 +55,6 @@ def on_conversation_start(input_text: str = "") -> Dict:
         "state": bridge.state.to_dict(),
         "needs_insight": bridge.needs_insight(),
     }
-
 
 def on_conversation_end(output_text: str = "", 
                         feedback: Optional[Dict] = None) -> Dict:
@@ -96,7 +94,6 @@ def on_conversation_end(output_text: str = "",
 
     return bridge.save_state({"feedback": feedback})
 
-
 # ═══════════════════════════════════════════════════════════
 # 系统提示词模板
 # ═══════════════════════════════════════════════════════════
@@ -117,7 +114,6 @@ PSI_SYSTEM_PROMPT_TEMPLATE = """{base_prompt}
 在 Chain-of-Thought 中，首先确认你的认知状态 ({cot_hint})。
 """
 
-
 def build_system_prompt(base_prompt: str, psi_state: Dict) -> str:
     """构建带 PSI 状态的系统提示词"""
     return PSI_SYSTEM_PROMPT_TEMPLATE.format(
@@ -129,7 +125,6 @@ def build_system_prompt(base_prompt: str, psi_state: Dict) -> str:
         ) if psi_state.get("state", {}).get("needs", {}) else "explore",
         cot_hint=psi_state.get("cot_hint", ""),
     )
-
 
 # ═══════════════════════════════════════════════════════════
 # 测试

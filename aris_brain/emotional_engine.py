@@ -7,7 +7,12 @@ v1 → v2: 从独立实现改为委托给 aris_emotion_engine.py 的完整引擎
 
 v3.0: 添加手机状态感知 — 手机在线/离线、电池电量、屏幕状态影响情绪
 """
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 import logging, json, os, time
 from pathlib import Path
 
@@ -42,7 +47,6 @@ NEED_EMOTION_MAP = {
     'ESTEEM': ('joy', 0.25), 'COGNITION': ('curiosity', 0.35),
     'AESTHETICS': ('joy', 0.2), 'SELF_ACTUALIZATION': ('gratitude', 0.3),
 }
-
 
 class EmotionalEngine:
     """运行时情感引擎 — 桥接到完整引擎或原生fallback"""

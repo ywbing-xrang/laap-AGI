@@ -15,14 +15,18 @@ import logging
 logger = logging.getLogger(__name__)
 
 import os, sys, time, re, json, hashlib
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 from typing import Dict, List, Optional, Tuple
 
 from laap_brain.config import LAAP_ROOT
 _root = str(LAAP_ROOT)
 if _root not in sys.path:
     sys.path.insert(0, _root)
-
 
 class LongFormSynthesizer:
     """长文合成器 — 结构化论文/文档输出"""
@@ -83,7 +87,7 @@ class LongFormSynthesizer:
                 bc = os.path.join(_DIR, "corpus", "aris_corpus_clean.txt")
                 if os.path.exists(bc):
                     self._mrk.train_from_file(bc)
-        except:
+        except (FileNotFoundError, ImportError, Exception):
             self._mrk = None
         self._loaded = True
 
@@ -248,7 +252,6 @@ class LongFormSynthesizer:
             structure="paper",
             target_chars=target_chars,
         )
-
 
 # ================================================================
 # 自测

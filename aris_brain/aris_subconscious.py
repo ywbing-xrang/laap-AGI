@@ -38,7 +38,6 @@ class Intuition:
     activated: bool = False        # 是否已被提取到意识层
     seed_topics: List[str] = field(default_factory=list)
 
-
 class QuantumSubconscious:
     """
     量子潜意识层。
@@ -305,7 +304,6 @@ class QuantumSubconscious:
                 "interval": self.interval,
             }
 
-
 # ── 全局单例 ────────────────────────────────────────────────
 
 _subconscious: Optional[QuantumSubconscious] = None
@@ -316,7 +314,6 @@ def get_subconscious(interval: float = 5.0) -> QuantumSubconscious:
         _subconscious = QuantumSubconscious(interval=interval)
     return _subconscious
 
-
 def start_subconscious():
     """启动潜意识（在启动时调用）"""
     sc = get_subconscious()
@@ -324,7 +321,6 @@ def start_subconscious():
         sc.start()
         logger.info("Subconscious started")
     return sc
-
 
 # ── CLI 测试 ────────────────────────────────────────────────
 

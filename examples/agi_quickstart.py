@@ -15,7 +15,6 @@ from laap.agi.core import create_agi_agent
 from laap.agi.world_model import EntityType
 from laap.agi.causal import CausalRule
 
-
 def main() -> None:
     agent = create_agi_agent("Ao", state_dir="./agi_state")
     print(f"Agent '{agent.name}' created. Hermes available: {agent.hermes.hermes_available}")
@@ -80,7 +79,6 @@ def main() -> None:
     print(f"Similar memory: {similar[0].content if similar else 'None'}")
 
     print("\nDemo complete. AGI modules are functional.")
-
 
 if __name__ == "__main__":
     main()

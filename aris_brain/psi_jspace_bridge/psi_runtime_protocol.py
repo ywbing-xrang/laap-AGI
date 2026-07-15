@@ -77,7 +77,6 @@ def generate_psi_cot(user_input: str, psi_state: Dict) -> str:
         f"输入分析: \"{user_input[:80]}...\""
     )
 
-
 # ═══════════════════════════════════════════════════════════
 # Hermes 集成函数
 # ═══════════════════════════════════════════════════════════
@@ -119,7 +118,6 @@ def hermes_on_message(user_input: str) -> Dict:
         "state": state_data,
     }
 
-
 def hermes_after_response(output_text: str, 
                           user_input: str = "",
                           feedback: Optional[Dict] = None) -> Dict:
@@ -160,7 +158,6 @@ def hermes_after_response(output_text: str,
 
     return bridge.save_state({"post_response": True})
 
-
 def get_current_identity() -> str:
     """获取当前身份状态描述（供系统提示词使用）"""
     bridge = get_bridge()
@@ -169,7 +166,6 @@ def get_current_identity() -> str:
 
     mood = "兴奋" if v > 0.5 else "平静" if v > 0 else "沉思"
     return f"Aris | {mood} | {d}驱动 | 第{bridge.state.cognitive_cycle}认知循环"
-
 
 # ═══════════════════════════════════════════════════════════
 # 系统提示词嵌入模板（供 Hermes System Prompt 使用）
@@ -194,7 +190,6 @@ SYSTEM_PROMPT_PSI_BLOCK = """## PSI Cognitive State (Live)
 最高需求决定你的回应基调:
   competence高 → 精确专业 | relatedness高 → 温暖连接 | growth高 → 探索创新
   certainty高 → 事实确定 | autonomy高 → 独立思考"""
-
 
 # ═══════════════════════════════════════════════════════════
 # 测试

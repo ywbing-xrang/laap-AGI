@@ -10,7 +10,12 @@ Design by Aris, 2026-07-08
 import sys
 import os
 import logging
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 
@@ -29,7 +34,6 @@ except ImportError:
 for p in [str(BRAIN_DIR), str(SEMIOTICS_DIR)]:
     if p not in sys.path:
         sys.path.insert(0, p)
-
 
 class PsiCognitiveIntegrator:
     """
@@ -227,7 +231,6 @@ class PsiCognitiveIntegrator:
         
         return result
 
-
 # ── 便捷单例 ──
 
 _integrator: Optional[PsiCognitiveIntegrator] = None
@@ -238,7 +241,6 @@ def get_integrator() -> PsiCognitiveIntegrator:
     if _integrator is None:
         _integrator = PsiCognitiveIntegrator()
     return _integrator
-
 
 def quick_check() -> Dict:
     """快速检查集成状态"""

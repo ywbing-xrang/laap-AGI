@@ -40,7 +40,6 @@ if _root not in sys.path:
 INTEGRATOR = None
 ENGINES_LOADED = False
 
-
 def _get_psi_adapter():
     """Lazy import PSI-Hermes adapter from the current BRAIN directory."""
     try:
@@ -94,7 +93,6 @@ def get_laap_engine():
         logging.warning(f"LAAP Brain: integrator unavailable ({e}) — using fallback mode")
         INTEGRATOR = None
     return INTEGRATOR
-
 
 def process_with_laap(messages: list, model: str = "laap-core") -> dict:
     """
@@ -205,7 +203,6 @@ def process_with_laap(messages: list, model: str = "laap-core") -> dict:
         "engine": "laap-fallback"
     }
 
-
 # ── HTTP Server ─────────────────────────────────────────────────
 
 HANDLERS = {}
@@ -273,7 +270,6 @@ async def handle_chat_completions(request):
 
     return web.json_response(response)
 
-
 async def handle_models(request):
     """OpenAI-compatible /v1/models endpoint."""
     return web.json_response({
@@ -300,7 +296,6 @@ async def handle_models(request):
         ]
     })
 
-
 async def handle_health(request):
     return web.json_response({
         "status": "ok",
@@ -308,7 +303,6 @@ async def handle_health(request):
         "engines_loaded": ENGINES_LOADED,
         "message": "LAAP Brain API is running. Use /v1/chat/completions with any OpenAI-compatible client."
     })
-
 
 # ── Hermes Integration: Cognitive State API ────────────────────
 
@@ -341,7 +335,6 @@ async def handle_cognitive_state(request):
             "cot_hint": "",
             "state": {}
         }, status=500)
-
 
 async def handle_recall_memory(request):
     """Recall memories from LAAP memory hierarchy."""
@@ -389,7 +382,6 @@ async def handle_recall_memory(request):
             "error": str(e)
         }, status=500)
 
-
 async def handle_reflect(request):
     """Reflect on a completed turn and update PSI state."""
     try:
@@ -429,7 +421,6 @@ async def handle_reflect(request):
             "updated": False
         }, status=500)
 
-
 # ── Avatar Expression Mapping ──────────────────────────────────
 
 async def handle_express(request):
@@ -460,7 +451,6 @@ async def handle_express(request):
     except Exception as e:
         logging.warning(f"express error: {e}")
         return web.json_response({"error": str(e)}, status=500)
-
 
 # ── Bootstrap ──────────────────────────────────────────────────
 
@@ -502,7 +492,6 @@ async def handle_bootstrap(request):
             "message": f"Aris 已觉醒。{user_name}，欢迎。",
         })
 
-
 # ── Personality ────────────────────────────────────────────────
 
 async def handle_get_personality(request):
@@ -515,7 +504,6 @@ async def handle_get_personality(request):
         return web.json_response({"error": "No personality configured"}, status=404)
     except Exception as e:
         return web.json_response({"error": str(e)}, status=500)
-
 
 async def handle_set_personality(request):
     """设置自定义性格。"""
@@ -533,7 +521,6 @@ async def handle_set_personality(request):
     except Exception as e:
         return web.json_response({"error": str(e)}, status=500)
 
-
 # ── Attachment ─────────────────────────────────────────────────
 
 async def handle_get_bond(request):
@@ -547,7 +534,6 @@ async def handle_get_bond(request):
         return web.json_response({"error": "No bond data"}, status=404)
     except Exception as e:
         return web.json_response({"error": str(e)}, status=500)
-
 
 async def handle_root(request):
     return web.json_response({
@@ -574,7 +560,6 @@ async def handle_root(request):
         "docs": "https://github.com/lorryjovens-hub/laap-AGI",
         "bootstrap": "POST /v1/bootstrap with {\"user_name\": \"yourname\"}"
     })
-
 
 def main():
     port = 11530
@@ -620,7 +605,6 @@ def main():
     logging.info(f"To connect OpenCode: set OPENAI_BASE_URL=http://localhost:{port}/v1")
 
     web.run_app(app, host="0.0.0.0", port=port)
-
 
 if __name__ == "__main__":
     main()

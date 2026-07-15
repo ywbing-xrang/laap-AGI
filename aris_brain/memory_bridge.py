@@ -10,16 +10,13 @@ from typing import List
 
 from memory_store import MemoryFragment, MemoryStore
 
-
 _store: MemoryStore | None = None
-
 
 def _get_store() -> MemoryStore:
     global _store
     if _store is None:
         _store = MemoryStore()
     return _store
-
 
 def get_memory_context(max_core: int = 3, max_recent: int = 3, max_working: int = 2) -> str:
     """Return a short memory context string for prompt injection."""
@@ -40,7 +37,6 @@ def get_memory_context(max_core: int = 3, max_recent: int = 3, max_working: int 
 
     return "\n".join(parts)
 
-
 def recall_related(query: str, top_k: int = 3) -> List[MemoryFragment]:
     """Return memory fragments related to the query."""
     store = _get_store()
@@ -53,7 +49,6 @@ def recall_related(query: str, top_k: int = 3) -> List[MemoryFragment]:
             scored.append((score, f))
     scored.sort(key=lambda x: x[0], reverse=True)
     return [f for _, f in scored[:top_k]]
-
 
 def store_important(content: str, layer: str = "episodic", importance: float = 0.7, topics: List[str] | None = None) -> None:
     """Store an important memory fragment."""

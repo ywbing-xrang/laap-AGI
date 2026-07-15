@@ -79,7 +79,6 @@ MAX_TIMELINE_POINTS = 500  # 最多500个健康数据点
 
 logger = logging.getLogger("aris.snapshot")
 
-
 # ════════════════════════════════════════════════════════════
 # 健康评分引擎
 # ════════════════════════════════════════════════════════════
@@ -105,7 +104,6 @@ def score_memory_health() -> Tuple[float, str]:
     except Exception as e:
         return 0.0, f"错误: {e}"
 
-
 def score_process_health() -> Tuple[float, str]:
     """进程健康: 关键进程存活"""
     score = 0.5  # 基础分
@@ -123,7 +121,6 @@ def score_process_health() -> Tuple[float, str]:
         logger.debug(f"操作失败: {e}")
     return min(1.0, score), ", ".join(details) if details else "未知"
 
-
 def score_error_health() -> Tuple[float, str]:
     """错误健康: 近期无错误日志"""
     try:
@@ -139,7 +136,6 @@ def score_error_health() -> Tuple[float, str]:
     except Exception as e:
         return 0.3, f"检查失败: {e}"
 
-
 def score_valence_health() -> Tuple[float, str]:
     """情绪效价: 正面情绪好"""
     try:
@@ -154,7 +150,6 @@ def score_valence_health() -> Tuple[float, str]:
         return 0.5, "未知(无情绪文件)"
     except Exception:
         return 0.5, "未知"
-
 
 def score_desire_health() -> Tuple[float, str]:
     """欲望健康: 不要全满也不要全零"""
@@ -177,7 +172,6 @@ def score_desire_health() -> Tuple[float, str]:
     except Exception:
         return 0.5, "未知"
 
-
 def score_goal_health() -> Tuple[float, str]:
     """目标健康: 有目标在进行/已完成"""
     try:
@@ -198,7 +192,6 @@ def score_goal_health() -> Tuple[float, str]:
     except Exception:
         return 0.5, "未知"
 
-
 def score_integrity_health() -> Tuple[float, str]:
     """文件完整性: 所有核心文件存在且有效"""
     score = 1.0
@@ -218,7 +211,6 @@ def score_integrity_health() -> Tuple[float, str]:
                 score -= 0.15
                 issues.append(f"损坏:{fname}")
     return max(0, score), ", ".join(issues) if issues else "全部正常"
-
 
 def compute_health_score() -> Dict:
     """计算综合健康评分 (0-100)"""
@@ -248,7 +240,6 @@ def compute_health_score() -> Dict:
         "details": details,
     }
 
-
 # ════════════════════════════════════════════════════════════
 # 快照管理
 # ════════════════════════════════════════════════════════════
@@ -256,7 +247,6 @@ def compute_health_score() -> Dict:
 def snapshot_name() -> str:
     """生成快照名称"""
     return f"snap_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-
 
 def create_snapshot(include_big_data: bool = False) -> Optional[Dict]:
     """创建系统快照。返回快照元信息，失败返回 None。"""
@@ -316,7 +306,6 @@ def create_snapshot(include_big_data: bool = False) -> Optional[Dict]:
     _prune_old_snapshots()
     return meta
 
-
 def _prune_old_snapshots(max_keep: int = MAX_SNAPSHOTS):
     """删除最旧的快照，保留最近 MAX_SNAPSHOTS 个"""
     snapshots = sorted(
@@ -330,7 +319,6 @@ def _prune_old_snapshots(max_keep: int = MAX_SNAPSHOTS):
             logger.info(f"🗑 删除旧快照: {old.name}")
         except Exception as e:
             logger.warning(f"删除快照 {old.name} 失败: {e}")
-
 
 def list_snapshots() -> List[Dict]:
     """列出所有快照及其健康评分"""
@@ -357,7 +345,6 @@ def list_snapshots() -> List[Dict]:
         })
     return result
 
-
 # ════════════════════════════════════════════════════════════
 # 最佳状态追踪
 # ════════════════════════════════════════════════════════════
@@ -371,7 +358,6 @@ def get_best_state() -> Optional[Dict]:
     if best.get("health", 0) > 0:
         return best
     return None
-
 
 def update_best_state() -> Dict:
     """创建新快照，如果健康状况优于当前最佳，标记为最佳"""
@@ -403,7 +389,6 @@ def update_best_state() -> Dict:
         "is_new_best": current_score > best_score,
         "snapshot": meta,
     }
-
 
 # ════════════════════════════════════════════════════════════
 # 恢复系统
@@ -467,7 +452,6 @@ def restore_snapshot(snap_name: str, dry_run: bool = False) -> Dict:
 
     return result
 
-
 def restore_best(dry_run: bool = False) -> Dict:
     """恢复到最佳已知状态"""
     best = get_best_state()
@@ -475,7 +459,6 @@ def restore_best(dry_run: bool = False) -> Dict:
         return {"success": False, "error": "无可用快照", "dry_run": dry_run}
     logger.info(f"🏆 恢复到最佳状态: {best['name']} (健康={best['health']})")
     return restore_snapshot(best["name"], dry_run=dry_run)
-
 
 def auto_heal_check() -> Dict:
     """自动健康检查：如果当前健康 < 阈值，自动回滚到最佳状态"""
@@ -500,7 +483,6 @@ def auto_heal_check() -> Dict:
         "best_health": best_score,
         "threshold": THRESHOLD,
     }
-
 
 # ════════════════════════════════════════════════════════════
 # 主循环
@@ -530,7 +512,6 @@ def run_full_cycle() -> Dict:
         "snapshot_count": len(snaps),
         "snapshots": snaps[:3],  # 只返回最近的3个
     }
-
 
 # ════════════════════════════════════════════════════════════
 # 事件触发快照 (NEW)
@@ -575,7 +556,6 @@ def snapshot_on_event(event_type, reason='', metadata=None):
     (snap_dir / "_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
     logger.info(f"{tag} 事件快照 '{name}': 健康={health['total']} {reason[:60]}")
     return meta
-
 
 # ════════════════════════════════════════════════════════════
 # 增量恢复 (NEW) — 按文件哈希差异恢复
@@ -665,7 +645,6 @@ def restore_incremental(snap_name, dry_run=False):
     return {"success": len(errors)==0, "snapshot": snap_name,
             "restored": restored, "errors": errors, "dry_run": dry_run}
 
-
 # ════════════════════════════════════════════════════════════
 # 健康时间线 (NEW)
 # ════════════════════════════════════════════════════════════
@@ -691,7 +670,6 @@ def get_health_timeline(hours=24):
         cutoff = time.time() - hours * 3600
         return [p for p in data if p.get("t", 0) > cutoff]
     except Exception: return []
-
 
 # ════════════════════════════════════════════════════════════
 # 版本管理 (NEW)
@@ -756,7 +734,6 @@ def version_diff(vtag_a, vtag_b):
     if not snap_a or not snap_b:
         return {"error": "版本未找到"}
     return diff_snapshots(snap_a, snap_b)
-
 
 # ════════════════════════════════════════════════════════════
 # CLI

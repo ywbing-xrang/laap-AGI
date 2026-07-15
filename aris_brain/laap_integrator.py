@@ -55,7 +55,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger("laap.integrator")
 
-
 class LaapIntegrator:
     """全栈LAAP集成中枢 — 单例"""
 
@@ -1207,18 +1206,15 @@ class LaapIntegrator:
         except Exception:
             return ""
 
-
 # ── 全局单例 ────────────────────────────────────────────────
 
 integrator: Optional[LaapIntegrator] = None
-
 
 def get_integrator() -> LaapIntegrator:
     global integrator
     if integrator is None:
         integrator = LaapIntegrator()
     return integrator
-
 
 # ════════════════════════════════════════════════════════════
 # 入口
@@ -1264,7 +1260,6 @@ def main():
         logger.info(ctx if ctx else "(空)")
     if not any([args.load, args.start, args.status, args.context]):
         parser.print_help()
-
 
 if __name__ == "__main__":
     main()

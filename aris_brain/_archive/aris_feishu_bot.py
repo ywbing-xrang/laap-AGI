@@ -38,7 +38,6 @@ class ArisQLGEngine:
     def respond(self, message):
         return self.engine.respond(message)
 
-
 # ───── 飞书消息处理器 ─────
 # 简化版：接收消息→回复
 # 完整版需要 lark-oapi SDK，这里用轻量 HTTP server 替代
@@ -47,7 +46,6 @@ def verify_signature(timestamp, nonce, body, token):
     """飞书事件回调签名验证。"""
     s = "".join(sorted([token, timestamp, nonce]))
     return hashlib.sha1(s.encode()).hexdigest()
-
 
 def create_http_server(host="0.0.0.0", port=11521):
     """轻量飞书消息服务器。"""
@@ -175,7 +173,6 @@ def create_http_server(host="0.0.0.0", port=11521):
     except KeyboardInterrupt:
         print("\n服务停止。")
 
-
 # ───── 备用: 飞书 WebSocket 模式（无需公网IP） ─────
 def create_ws_client():
     """基于 WebSocket 的飞书机器人（无需公网IP/域名）。"""
@@ -208,7 +205,6 @@ def create_ws_client():
     cli.start_ws()
     """)
     print("\n先 pip install lark-oapi，然后修改 aris_feishu_bot.py 使用此模式。")
-
 
 if __name__ == '__main__':
     import argparse

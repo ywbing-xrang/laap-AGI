@@ -31,7 +31,11 @@ from typing import Dict, List, Optional, Any, Tuple
 from pathlib import Path
 from dataclasses import dataclass, field
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
 
 logger = logging.getLogger("aris.quantum_bridge")
 
@@ -44,7 +48,6 @@ except ImportError:
 
 # 延迟导入 — 只在桥接激活时加载（避免循环依赖）
 _QUANTUM_AVAILABLE = False
-
 
 def _ensure_quantum():
     """惰性加载量子模块"""
@@ -59,7 +62,6 @@ def _ensure_quantum():
             logger.info("[量子桥] 量子模块加载完成")
         except ImportError as e:
             logger.warning(f"[量子桥] 加载失败: {e}. 回退到经典认知。")
-
 
 # ════════════════════════════════════════════════════════════
 # 量子桥接层 — 连接 QuantumPSI + QuantumMemory + CognitiveCycle
@@ -388,7 +390,6 @@ class QuantumCognitiveBridge:
             layer.state.collapsed_focus = state.collapsed_focus
             layer.state.confidence = state.confidence
 
-
 # ════════════════════════════════════════════════════════════
 # 量子认知循环 (替换 CognitiveCycle)
 # ════════════════════════════════════════════════════════════
@@ -475,7 +476,6 @@ class QuantumCognitiveCycle:
         return (f"[V9•QCyc] #{self.cycle_count} | "
                 f"{self.bridge.status_line()} | "
                 f"{self._last_response[:20]}...")
-
 
 # ════════════════════════════════════════════════════════════
 # 自测试

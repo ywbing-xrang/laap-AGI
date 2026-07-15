@@ -79,7 +79,6 @@ SECTION_ALIASES = {
     "conclusion": ["结论", "总结", "7.", "结语"],
 }
 
-
 @dataclass
 class PaperStructure:
     """一篇论文的结构化表示"""
@@ -114,7 +113,6 @@ class PaperStructure:
     key_claims: List[str] = field(default_factory=list)
     key_results: List[str] = field(default_factory=list)
 
-
 @dataclass
 class Citation:
     """引用条目"""
@@ -137,7 +135,6 @@ class Citation:
     def format_gb(self) -> str:
         """国标 GB/T 7714"""
         return f"{self.authors}. {self.title}[J]. {self.journal}, {self.year}{', ' + self.volume if self.volume else ''}{': ' + self.pages if self.pages else ''}."
-
 
 # ════════════════════════════════════════════════════════════
 # 2. 论文结构解析器
@@ -293,7 +290,6 @@ class PaperStructureParser:
                     results.append(r)
         return results[:5]
 
-
 # ════════════════════════════════════════════════════════════
 # 3. 论文知识图谱
 # ════════════════════════════════════════════════════════════
@@ -351,7 +347,6 @@ class PaperKnowledgeGraph:
                     year=paper.year,
                 ))
         return citations[:top_k]
-
 
 # ════════════════════════════════════════════════════════════
 # 4. 配图引擎接口
@@ -472,15 +467,25 @@ class FigureGenerator:
             if diagram_type == "architecture":
                 mermaid = f"""graph TB
     A[Input: {topic}] --> B[Triple Encoder]
-    B --> C[UN6 v10<br/>16384D]
-    B --> D[V12 Dense<br/>512D]
-    B --> E[V7 Encoder<br/>1024D]
+    B --> C[UN6 v10
+
+16384D]
+    B --> D[V12 Dense
+
+512D]
+    B --> E[V7 Encoder
+
+1024D]
     C --> F[V15 Fusion Engine]
     D --> F
     E --> F
     F --> G{{Query Type Router}}
-    G -->|Knowledge| H[Knowledge Base<br/>7206 entries]
-    G -->|Reasoning| I[Quantum Reasoner<br/>32768D]
+    G -->|Knowledge| H[Knowledge Base
+
+7206 entries]
+    G -->|Reasoning| I[Quantum Reasoner
+
+32768D]
     G -->|Code| J[Code Generator]
     H --> K[Output Fuser]
     I --> K
@@ -505,7 +510,6 @@ class FigureGenerator:
         except Exception as e:
             log.warning(f"  Mermaid失败: {e}")
             return None
-
 
 # ════════════════════════════════════════════════════════════
 # 5. 论文输出引擎 — 从检索到格式化输出
@@ -696,7 +700,6 @@ class PaperOutputEngine:
             "kb_paragraphs": self._kb._stats["paragraphs"] if self._kb and self._kb._loaded else 0,
             "graph_papers": len(self._graph._papers),
         }
-
 
 # ════════════════════════════════════════════════════════════
 # CLI

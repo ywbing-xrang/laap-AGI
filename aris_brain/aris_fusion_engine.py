@@ -87,7 +87,6 @@ def nlp_parse(text: str) -> Dict[str, Any]:
     
     return result
 
-
 # ─── 2. 常识推理 (ConceptNet API) ───────────────────────
 
 _cn_available = False
@@ -157,7 +156,6 @@ def commonsense_infer(text: str) -> List[str]:
             inferences.append(f"{w} →({r['relation']})→ {r['end']}")
     return inferences
 
-
 # ─── 3. 润色层 (LocalPolishLayer) ────────────────────────
 
 _polish_available = False
@@ -190,7 +188,6 @@ def polish(text: str, style: str = "论文") -> str:
     except Exception as e:
         logger.warning(f"[Fusion] 润色失败: {e}")
         return text
-
 
 # ─── 4. 统一融合入口 ────────────────────────────────────
 
@@ -244,7 +241,6 @@ def process(text: str, use_polish: bool = False) -> Dict[str, Any]:
     
     result["latency_ms"] = round((time.time() - t0) * 1000, 1)
     return result
-
 
 # ════════════════════════════════════════════════════════════
 # CLI 测试

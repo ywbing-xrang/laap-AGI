@@ -20,7 +20,6 @@ try:
 except ImportError:
     yaml = None
 
-
 def load_versions_yaml() -> dict:
     """加载 VERSIONS.yaml。"""
     path = Path(__file__).parent.parent / "VERSIONS.yaml"
@@ -31,7 +30,6 @@ def load_versions_yaml() -> dict:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
     else:
         return {"error": "PyYAML not installed"}
-
 
 def check_hermes_version() -> dict:
     """检查 Hermes 版本兼容性。"""
@@ -58,7 +56,6 @@ def check_hermes_version() -> dict:
         "compatible": compatible,
         "expected": "0.18.x",
     }
-
 
 def check_all() -> dict:
     """全面检查。"""
@@ -90,7 +87,6 @@ def check_all() -> dict:
 
     return result
 
-
 def main():
     if "--json" in sys.argv:
         print(json.dumps(check_all(), indent=2, ensure_ascii=False))
@@ -113,7 +109,6 @@ def main():
         if not h.get("compatible"):
             print(f"\nExpected Hermes: {h.get('expected', '0.18.x')}")
             print("Install: pip install hermes-agent==0.18.x")
-
 
 if __name__ == "__main__":
     main()

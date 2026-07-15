@@ -29,9 +29,7 @@ from laap_brain.config import LAAP_ROOT, BRAIN_DIR, HERMES_ROOT, HERMES_VERSION
 
 logger = logging.getLogger("laap.integrator")
 
-
 # ─── 集成配置 ─────────────────────────────────────────────────
-
 
 @dataclass
 class IntegrationConfig:
@@ -54,9 +52,7 @@ class IntegrationConfig:
     # 路径注入 (仅用于向后兼容，新代码不应依赖)
     inject_sys_path: bool = False
 
-
 # ─── 认知状态 ─────────────────────────────────────────────────
-
 
 @dataclass
 class CognitiveState:
@@ -86,9 +82,7 @@ class CognitiveState:
             f"Needs: {json.dumps(self.needs)}\n"
         )
 
-
 # ─── 正式集成接口 ─────────────────────────────────────────────
-
 
 class HermesIntegrator:
     """
@@ -423,11 +417,9 @@ class HermesIntegrator:
             },
         }
 
-
 # ─── 全局单例 ─────────────────────────────────────────────────
 
 _integrator: Optional[HermesIntegrator] = None
-
 
 def get_integrator(config: Optional[IntegrationConfig] = None) -> HermesIntegrator:
     """获取全局 HermesIntegrator 单例。"""
@@ -435,7 +427,6 @@ def get_integrator(config: Optional[IntegrationConfig] = None) -> HermesIntegrat
     if _integrator is None:
         _integrator = HermesIntegrator(config)
     return _integrator
-
 
 def install_laap(**kwargs) -> Any:
     """

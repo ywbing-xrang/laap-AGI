@@ -27,7 +27,11 @@ logger = logging.getLogger(__name__)
 
 import sys, time, random, math, json
 from typing import Dict, List, Optional, Tuple, Any
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
 
 N_FEATURES = 16384
 
@@ -428,7 +432,6 @@ class ChineseProseKernel:
             genre=genre,
             length_paragraphs=6
         )
-
 
 # ================================================================
 # 自测

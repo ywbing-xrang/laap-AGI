@@ -12,7 +12,6 @@ Maps:
 
 from typing import Dict, Any
 
-
 # Kokoro voice mapping by emotion persona
 # Codes: zf_ = Chinese female, zm_ = Chinese male, af_ = American female, etc.
 VOICE_MAP = {
@@ -47,7 +46,6 @@ MOTION_MAP = {
     "play": "bounce",
     "reflect": "think",
 }
-
 
 def map_state_to_expression(state: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -145,7 +143,6 @@ def map_state_to_expression(state: Dict[str, Any]) -> Dict[str, Any]:
             "attention": attention,
         },
     }
-
 
 def get_expressive_prompt(state: Dict[str, Any]) -> str:
     """Generate a prompt snippet telling the LLM how the avatar should feel/sound."""

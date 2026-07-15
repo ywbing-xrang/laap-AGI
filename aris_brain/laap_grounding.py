@@ -32,7 +32,6 @@ from typing import Optional
 BRAIN = Path(__file__).parent.resolve()
 STATE_DIR = BRAIN / "state"
 
-
 # ═══════════════════════════════════════════════════════════════
 # Layer 1: 路由决策 — 判断是否需要 LLM
 # ═══════════════════════════════════════════════════════════════
@@ -70,7 +69,6 @@ LLM_REQUIRED_PATTERNS = [
     r"(?:安慰|鼓励|支持|温暖)",
 ]
 
-
 def route_intent(query: str) -> dict:
     """
     路由决策：判断一条查询是否需要 LLM。
@@ -106,7 +104,6 @@ def route_intent(query: str) -> dict:
         "reason": "默认路由",
         "category": "general"
     }
-
 
 # ═══════════════════════════════════════════════════════════════
 # Layer 2: 事实锚定 — 检查声称是否有依据
@@ -172,7 +169,6 @@ def check_grounding(claim: str) -> dict:
     
     return {"grounded": False, "sources": [], "confidence": 0.0}
 
-
 # ═══════════════════════════════════════════════════════════════
 # Layer 3: 输出安全 — 低置信度拒绝
 # ═══════════════════════════════════════════════════════════════
@@ -193,7 +189,6 @@ SAFE_REDIRECTS = [
     "我不能确定答案，但我想了解。你可以解释给我听吗？",
     "我不确定这个。不过如果你告诉我，我会记住的。",
 ]
-
 
 def safe_output(intended_output: str, query: str = "", min_confidence: float = 0.3) -> str:
     """
@@ -230,7 +225,6 @@ def safe_output(intended_output: str, query: str = "", min_confidence: float = 0
             return f"{safe}。{redirect}"
     
     return intended_output
-
 
 # ═══════════════════════════════════════════════════════════════
 # 综合入口
@@ -311,7 +305,6 @@ def process_query(query: str, llm_generate_fn=None) -> dict:
         "grounded": grounding["grounded"],
         "route_reason": route["reason"],
     }
-
 
 if __name__ == "__main__":
     print("=" * 55)

@@ -43,7 +43,6 @@ except Exception as e:
     _HAVE_V10 = False
     logger.warning(f"V10不可用，使用独立模式: {e}")
 
-
 # ════════════════════════════════════════════════════════════
 # 核心数据结构
 # ════════════════════════════════════════════════════════════
@@ -76,7 +75,6 @@ class Utterance:
     concepts_used: List[str] = field(default_factory=list)
     knowledge_used: List[str] = field(default_factory=list)
     generation_time_ms: float = 0.0
-
 
 # ════════════════════════════════════════════════════════════
 # 概念网络 — 认知态到语言空间的映射
@@ -354,7 +352,6 @@ class ConceptLanguageMap:
             q = q / norm
         
         return q
-
 
 # ════════════════════════════════════════════════════════════
 # 动态句法生成器 — 从概念到句法树
@@ -805,7 +802,6 @@ class DynamicSyntaxGenerator:
         }
         return mapping.get(role, 'N')
 
-
 # ════════════════════════════════════════════════════════════
 # 情感调制器 — 让语言有温度
 # ════════════════════════════════════════════════════════════
@@ -856,7 +852,6 @@ class EmotionModulator:
         if any('meta' in c.tag for c in concepts[:5]):
             return 'reflection'
         return self.intent_by_emotion.get(emotion, 'statement_declarative')
-
 
 # ════════════════════════════════════════════════════════════
 # 知识接入器 — 让输出有信息量
@@ -949,7 +944,6 @@ class KnowledgeGrounder:
         
         return "", []
 
-
 # ════════════════════════════════════════════════════════════
 # 句法树 → 自然语言
 # ════════════════════════════════════════════════════════════
@@ -1010,7 +1004,6 @@ class TreeToText:
                     text += '呀'
         
         return text
-
 
 # ════════════════════════════════════════════════════════════
 # ArisLM v4 主引擎
@@ -1178,7 +1171,6 @@ class ArisLMv4:
             'sample_texts': texts[:5],
         }
 
-
 # ════════════════════════════════════════════════════════════
 # 便捷接口
 # ════════════════════════════════════════════════════════════
@@ -1201,7 +1193,6 @@ def aris_say_variants(message: str = "", n: int = 3) -> List[str]:
     """生成多个备选回应"""
     lm = get_lm()
     return [utt.text for utt in lm.generate_batch(n, message)]
-
 
 # ════════════════════════════════════════════════════════════
 # 自测

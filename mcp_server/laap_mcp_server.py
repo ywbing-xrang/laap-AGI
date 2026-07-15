@@ -36,7 +36,6 @@ LAAP_API_BASE = os.environ.get("LAAP_API_BASE", "http://localhost:11546")
 
 mcp = FastMCP("laap-brain")
 
-
 def _laap_post(endpoint: str, payload: dict) -> dict:
     """Call LAAP HTTP API and return JSON."""
     try:
@@ -49,7 +48,6 @@ def _laap_post(endpoint: str, payload: dict) -> dict:
         return resp.json()
     except Exception as e:
         return {"error": str(e), "source": "laap_mcp_server"}
-
 
 @mcp.tool()
 def laap_cognitive_state(input: str) -> str:
@@ -79,7 +77,6 @@ def laap_cognitive_state(input: str) -> str:
         indent=2,
     )
 
-
 @mcp.tool()
 def laap_recall_memory(query: str, limit: int = 5) -> str:
     """
@@ -91,7 +88,6 @@ def laap_recall_memory(query: str, limit: int = 5) -> str:
     """
     result = _laap_post("/v1/recall_memory", {"query": query, "limit": limit})
     return json.dumps(result, ensure_ascii=False, indent=2)
-
 
 @mcp.tool()
 def laap_bootstrap(user_name: str = "friend", preset: str = "") -> str:
@@ -108,7 +104,6 @@ def laap_bootstrap(user_name: str = "friend", preset: str = "") -> str:
     result = _laap_post("/v1/bootstrap", payload)
     return json.dumps(result, ensure_ascii=False, indent=2)
 
-
 @mcp.tool()
 def laap_reflect(output: str, success: bool = False, connection: bool = False) -> str:
     """
@@ -123,7 +118,6 @@ def laap_reflect(output: str, success: bool = False, connection: bool = False) -
     result = _laap_post("/v1/reflect", {"output": output, "feedback": feedback})
     return json.dumps(result, ensure_ascii=False, indent=2)
 
-
 @mcp.tool()
 def laap_express(input: str) -> str:
     """
@@ -137,13 +131,11 @@ def laap_express(input: str) -> str:
     result = _laap_post("/v1/express", {"input": input})
     return json.dumps(result, ensure_ascii=False, indent=2)
 
-
 def _get_dominant_need(state: dict) -> str:
     needs = state.get("needs", {})
     if not needs:
         return "explore"
     return max(needs, key=lambda k: needs.get(k, 0))
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="LAAP Brain MCP Server")

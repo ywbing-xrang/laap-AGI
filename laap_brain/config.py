@@ -23,7 +23,6 @@ import os
 from pathlib import Path
 from importlib.metadata import version as _pkg_version, PackageNotFoundError
 
-
 # ════════════════════════════════════════════════════════
 # 路径配置 (环境变量 > 自动检测 > 默认值)
 # ════════════════════════════════════════════════════════
@@ -116,7 +115,6 @@ DB_LATEST = STATE_DIR / "latest.json"
 
 _initialized = False
 
-
 def setup_dirs():
     """确保所有运行时目录存在。幂等操作。"""
     global _initialized
@@ -129,7 +127,6 @@ def setup_dirs():
 
     _initialized = True
 
-
 def reload_config():
     """重新读取环境变量（用于运行时切换配置）。"""
     global LAAP_ROOT, BRAIN_DIR, STATE_DIR, FEISHU_APP_ID, QUANTUM_DIM
@@ -138,7 +135,6 @@ def reload_config():
     BRAIN_DIR = Path(os.environ.get("ARIS_BRAIN_ROOT", str(LAAP_ROOT / "aris_brain")))
     STATE_DIR = Path(os.environ.get("LAAP_STATE_DIR", str(BRAIN_DIR / "state")))
     setup_dirs()
-
 
 # 自动初始化
 setup_dirs()

@@ -5,11 +5,10 @@ LAAP 端到端集成测试
 验证链路: API -> AGIAgent -> Verix -> 自然语言回复
 """
 import sys, os, tempfile, time
-sys.path.insert(0, "/workspace/laap-AGI")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from laap.agi.core import create_agi_agent
 from laap_brain.api import process_with_laap, get_agi_agent
-
 
 def test_agi_agent_with_verix():
     """测试 AGIAgent 集成 Verix 并生成回复。"""
@@ -40,7 +39,6 @@ def test_agi_agent_with_verix():
         assert "你好" in response or "Aris" in response or "认知" in response, f"回复异常: {response[:100]}"
         print(f"  ✓ 普通对话回复生成成功 ({result['processing_time_ms']}ms)")
 
-
 def test_api_calls_agi_agent():
     """测试 API 入口优先调用 AGIAgent。"""
     print("\n[Test 2] API -> AGIAgent 链路")
@@ -60,7 +58,6 @@ def test_api_calls_agi_agent():
     result = process_with_laap([{"role": "user", "content": "你现在感觉如何"}])
     assert result.get("engine", "").startswith("laap-agi"), f"引擎应为 laap-agi，实际: {result.get('engine')}"
     print(f"  ✓ API 普通对话 -> {result['engine']}")
-
 
 def test_verix_cache_hit():
     """测试 Verix 缓存命中。"""
@@ -84,7 +81,6 @@ def test_verix_cache_hit():
     else:
         print(f"  ⚠ 第二次未明显更快（可能缓存未命中或测试波动）")
 
-
 def test_cognitive_state_in_response():
     """测试认知状态被正确注入。"""
     print("\n[Test 4] 认知状态完整性")
@@ -100,7 +96,6 @@ def test_cognitive_state_in_response():
     delta_found = any(v.get("agent") == "delta" for v in verix)
     assert delta_found, "Verix 编程锚未触发"
     print(f"  ✓ 认知状态完整，Verix delta 触发: {delta_found}")
-
 
 def main():
     print("=" * 60)
@@ -131,7 +126,6 @@ def main():
     print(f"\n{'=' * 60}")
     print(f"总耗时: {time.time() - start:.2f}s")
     print("=" * 60)
-
 
 if __name__ == "__main__":
     main()

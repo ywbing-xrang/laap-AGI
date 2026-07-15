@@ -14,7 +14,12 @@
 真实知识会在使用中通过符号漂移逐渐调整这些初始位置。
 """
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 import hashlib
 from typing import Dict, Optional
 import logging
@@ -75,7 +80,6 @@ _SEEDS: Dict[str, str] = {
 # 将这些种子编译为确定性向量
 _SEED_VECTORS: Dict[str, np.ndarray] = {}
 
-
 def _seed_to_vec(text: str, dim: int = 1024) -> np.ndarray:
     """确定性文本→单位向量，使用多个哈希函数混合"""
     v = np.zeros(dim)
@@ -92,14 +96,12 @@ def _seed_to_vec(text: str, dim: int = 1024) -> np.ndarray:
         v = v / norm
     return v
 
-
 def _build_vectors(dim: int = 1024):
     """构建所有语义向量"""
     for name, desc in _SEEDS.items():
         # 混合名称和描述
         v = _seed_to_vec(name + " " + desc, dim)
         _SEED_VECTORS[name] = v
-
 
 class SemanticDictEncoder:
     """
@@ -237,7 +239,6 @@ class SemanticDictEncoder:
             "dim": self.dim,
         }
 
-
 # ════════════════════════════════════════════════════════════
 # 测试
 # ════════════════════════════════════════════════════════════
@@ -303,7 +304,6 @@ def test_encoder():
     print(f"  AI+意识 与 self: {float(ai_consciousness @ enc.encode('self')):.4f}")
     
     print(f"\n  编码器统计: {enc.stats()}")
-
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.WARNING)

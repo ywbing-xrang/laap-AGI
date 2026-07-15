@@ -34,10 +34,8 @@ __all__ = [
 
 from laap_brain.integrator import HermesIntegrator
 
-
 def get_version() -> str:
     return __version__
-
 
 def check_hermes_compat(hermes_version: str) -> bool:
     """Check if a Hermes version is compatible with this LAAP release."""

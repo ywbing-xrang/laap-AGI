@@ -5,7 +5,12 @@
 降级时使用 V7 风格的 bigram 分布嵌入，捕获真实语义关系。
 """
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 import hashlib
 from pathlib import Path
 from typing import Dict, List, Optional, Callable
@@ -136,7 +141,6 @@ class BigramEncoder:
         vb = self.encode(b)
         return float(va @ vb)
 
-
 # ════════════════════════════════════════════════════════════
 # 测试语义关系
 # ════════════════════════════════════════════════════════════
@@ -193,7 +197,6 @@ def test_semantic_relationships():
     
     return all_ok
 
-
 # ════════════════════════════════════════════════════════════
 # 生产环境编码器 — 连接到 V12.1 UN6 量子核
 # ════════════════════════════════════════════════════════════
@@ -247,7 +250,6 @@ class V12KernelEncoder:
                 pass
         
         return self.fallback.encode(text)
-
 
 # ════════════════════════════════════════════════════════════
 # 主测试

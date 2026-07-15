@@ -10,13 +10,17 @@
 3. 语义距离在投影后保持（Johnson-Lindenstrauss 引理保证）
 """
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 from typing import Dict, List, Optional, Tuple
 import time
 import logging
 
 logger = logging.getLogger("structured_encoder")
-
 
 class StructuredSemanticEncoder:
     """
@@ -222,7 +226,6 @@ class StructuredSemanticEncoder:
         
         return f"概念 '{name}' 的语义特征:\n" + "\n".join(parts)
 
-
 # ════════════════════════════════════════════════════════════
 # 测试
 # ════════════════════════════════════════════════════════════
@@ -302,7 +305,6 @@ def test():
     print(f"  hot·cold: {float(hot @ cold):.4f} (期望负值)")
     
     print("\n✅ 测试完成")
-
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.WARNING)

@@ -44,7 +44,6 @@ try:
 except Exception:
     _HAVE_V10 = False
 
-
 # ════════════════════════════════════════════════════════════
 # 消息分析器 — 理解用户在说什么
 # ════════════════════════════════════════════════════════════
@@ -62,7 +61,6 @@ class MessageAnalysis:
     has_self_ref: bool = False         # 提到"我"
     message_len: str = "medium"        # short / medium / long
     raw_text: str = ""
-
 
 class MessageAnalyzer:
     """
@@ -277,7 +275,6 @@ class MessageAnalyzer:
         
         return list(keywords)[:10]  # 最多10个关键词
 
-
 # ════════════════════════════════════════════════════════════
 # 知识接地器 v2 — 真正按关键词搜索
 # ════════════════════════════════════════════════════════════
@@ -452,7 +449,6 @@ class KnowledgeGrounderV2:
                     break
         
         return result
-
 
 # ════════════════════════════════════════════════════════════
 # 概念网络 v2 — 消息分析驱动的概念激活
@@ -713,7 +709,6 @@ class ConceptLanguageMapV2:
         scored.sort(key=lambda x: x['activation'], reverse=True)
         return scored[:15]  # 前15个
 
-
 # ════════════════════════════════════════════════════════════
 # 意图感知句型选择器
 # ════════════════════════════════════════════════════════════
@@ -823,7 +818,6 @@ class IntentPatternSelector:
         
         # 按权重排序
         return sorted(patterns, key=lambda x: x[1], reverse=True)
-
 
 # ════════════════════════════════════════════════════════════
 # 槽位填充器 v2 — 关键词驱动的填充
@@ -983,7 +977,6 @@ class SlotFillerV2:
         
         return random.choice(pool)
 
-
 # ════════════════════════════════════════════════════════════
 # ArisLM v4.1 主引擎
 # ════════════════════════════════════════════════════════════
@@ -1116,7 +1109,6 @@ class ArisLMv41:
         }
         return random.choice(fallbacks.get(user_emotion, ['嗯嗯']))
 
-
 # ─── 便捷接口 ───
 
 _lm: Optional[ArisLMv41] = None
@@ -1129,7 +1121,6 @@ def get_lm() -> ArisLMv41:
 
 def aris_say(message: str = "") -> str:
     return get_lm().generate(message).text
-
 
 # ════════════════════════════════════════════════════════════
 # 自测

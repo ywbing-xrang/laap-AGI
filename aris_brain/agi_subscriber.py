@@ -62,7 +62,6 @@ except ImportError:
     OUTPUT_FILE = str(Path(os.environ.get("LAAP_STATE_DIR",
         str(_brain_dir / "state"))) / "agi_output.json")
 
-
 class AGISubscriber:
     def __init__(self, bus: Optional[CognitiveBus] = None):
         if bus is None and _global_bus is not None:
@@ -189,7 +188,6 @@ class AGISubscriber:
                 f"causal={'OK' if self.causal else '--'} "
                 f"analogical={'OK' if self.analogical else '--'} "
                 f"world={'OK' if self.world_model else '--'}")
-
 
 _instance = None
 

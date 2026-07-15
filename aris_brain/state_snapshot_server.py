@@ -22,7 +22,6 @@ def _get_snapshot():
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [VIZ] %(message)s")
 logger = logging.getLogger("aris.viz")
 
-
 class HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         snap = _get_snapshot()
@@ -92,7 +91,6 @@ class HealthHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         logger.info(f"{self.client_address[0]} {fmt % args}")
 
-
 def start_server():
     server = HTTPServer(("0.0.0.0", PORT), HealthHandler)
     logger.info(f"📊 LAAP 仪表盘: http://localhost:{PORT}/dashboard")
@@ -102,7 +100,6 @@ def start_server():
     except KeyboardInterrupt:
         server.shutdown()
         logger.info("仪表盘服务器已停止")
-
 
 if __name__ == "__main__":
     start_server()

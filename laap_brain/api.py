@@ -45,7 +45,6 @@ _integrator: Optional[HermesIntegrator] = None
 _engines_loaded = False
 _agi_agent = None
 
-
 def get_integrator() -> Optional[HermesIntegrator]:
     """获取 LAAP 集成器单例。"""
     global _integrator, _engines_loaded
@@ -67,7 +66,6 @@ def get_integrator() -> Optional[HermesIntegrator]:
 
     return _integrator
 
-
 def get_agi_agent():
     """懒加载 AGIAgent 单例。"""
     global _agi_agent
@@ -83,9 +81,7 @@ def get_agi_agent():
         _agi_agent = None
     return _agi_agent
 
-
 # ── PSI 适配器 ──────────────────────────────────────────────
-
 
 def _get_psi_adapter():
     """Lazy import PSI-Hermes adapter."""
@@ -100,9 +96,7 @@ def _get_psi_adapter():
         logger.debug(f"PSI-Hermes adapter unavailable: {e}")
         return None, None
 
-
 # ── 认知处理流水线 ──────────────────────────────────────────
-
 
 def process_with_laap(messages: list, model: str = "laap-core") -> dict:
     """
@@ -221,9 +215,7 @@ def process_with_laap(messages: list, model: str = "laap-core") -> dict:
         "engine": "laap-fallback",
     }
 
-
 # ── HTTP Handlers ────────────────────────────────────────────
-
 
 async def handle_chat_completions(request):
     """OpenAI-compatible /v1/chat/completions endpoint."""
@@ -314,7 +306,6 @@ async def handle_chat_completions(request):
 
     return _get_web().json_response(response)
 
-
 async def handle_models(request):
     return _get_web().json_response({
         "object": "list",
@@ -325,7 +316,6 @@ async def handle_models(request):
         ],
     })
 
-
 async def handle_health(request):
     return _get_web().json_response({
         "status": "ok",
@@ -333,7 +323,6 @@ async def handle_health(request):
         "engines_loaded": _engines_loaded,
         "message": "LAAP Brain API is running. Use /v1/chat/completions.",
     })
-
 
 async def handle_cognitive_state(request):
     """Return LAAP cognitive state for Hermes to inject into system prompt."""
@@ -353,7 +342,6 @@ async def handle_cognitive_state(request):
         return _get_web().json_response(result)
     except Exception as e:
         return _get_web().json_response({"error": str(e), "preamble": "", "cot_hint": "", "state": {}}, status=500)
-
 
 async def handle_recall_memory(request):
     """Recall memories from LAAP memory hierarchy."""
@@ -388,7 +376,6 @@ async def handle_recall_memory(request):
     except Exception as e:
         return _get_web().json_response({"query": query, "count": 0, "memories": [], "error": str(e)}, status=500)
 
-
 async def handle_reflect(request):
     """Reflect on a completed turn and update PSI state."""
     try:
@@ -417,7 +404,6 @@ async def handle_reflect(request):
     except Exception as e:
         return _get_web().json_response({"error": str(e), "updated": False}, status=500)
 
-
 async def handle_express(request):
     """Map LAAP cognitive state to TTS + Live2D expression parameters."""
     try:
@@ -445,7 +431,6 @@ async def handle_express(request):
         return _get_web().json_response(expression)
     except Exception as e:
         return _get_web().json_response({"error": str(e)}, status=500)
-
 
 async def handle_bootstrap(request):
     """唤醒一个新的 LAAP 个体。"""
@@ -487,7 +472,6 @@ async def handle_bootstrap(request):
             "message": f"Aris 已觉醒。{user_name}，欢迎。",
         })
 
-
 async def handle_get_personality(request):
     try:
         sys.path.insert(0, str(BRAIN_DIR))
@@ -498,7 +482,6 @@ async def handle_get_personality(request):
         return _get_web().json_response({"error": "No personality configured"}, status=404)
     except Exception as e:
         return _get_web().json_response({"error": str(e)}, status=500)
-
 
 async def handle_set_personality(request):
     try:
@@ -516,7 +499,6 @@ async def handle_set_personality(request):
     except Exception as e:
         return _get_web().json_response({"error": str(e)}, status=500)
 
-
 async def handle_get_bond(request):
     try:
         sys.path.insert(0, str(BRAIN_DIR))
@@ -528,7 +510,6 @@ async def handle_get_bond(request):
         return _get_web().json_response({"error": "No bond data"}, status=404)
     except Exception as e:
         return _get_web().json_response({"error": str(e)}, status=500)
-
 
 async def handle_root(request):
     return _get_web().json_response({
@@ -554,9 +535,7 @@ async def handle_root(request):
         ],
     })
 
-
 # ── 启动 ─────────────────────────────────────────────────────
-
 
 def create_app():
     # type: () -> Any
@@ -576,7 +555,6 @@ def create_app():
     app.router.add_get("/v1/bond", handle_get_bond)
     return app
 
-
 def main():
     port = 11530
     if "--port" in sys.argv:
@@ -594,7 +572,6 @@ def main():
     logger.info(f"LAAP Brain API starting on :{port}")
     logger.info(f"OpenAI-compatible endpoint: http://localhost:{port}/v1")
     _get_web().run_app(app, host="0.0.0.0", port=port)
-
 
 if __name__ == "__main__":
     main()

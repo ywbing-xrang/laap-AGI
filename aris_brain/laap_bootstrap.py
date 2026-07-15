@@ -31,7 +31,6 @@ _root = str(LAAP_ROOT)
 if _root not in sys.path:
     sys.path.insert(0, _root)
 
-
 def bootstrap(
     user_name: str = "朋友",
     preset: Optional[str] = None,
@@ -201,7 +200,6 @@ def bootstrap(
         "framework": framework,
     }
 
-
 def format_awakening_output(result: dict) -> str:
     """将觉醒结果格式化为完整的终端输出。"""
     lines = []
@@ -278,7 +276,6 @@ def format_awakening_output(result: dict) -> str:
         lines.append("")
     
     return "\n".join(lines)
-
 
 # ── CLI ────────────────────────────────────────────────────────
 

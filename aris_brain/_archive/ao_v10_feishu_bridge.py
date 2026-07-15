@@ -30,13 +30,13 @@ from lark_oapi import Client as LarkClient
 # 模式切换
 # ═══════════════════════════════════════════════════
 LLM_MODE = True  # True = 使用 DeepSeek LLM | False = 使用本地量子核
-DEEPSEEK_API_KEY = "os.environ.get("DEEPSEEK_API_KEY", "")"
+DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 DEEPSEEK_MODEL = "deepseek-chat"  # DeepSeek V4 Flash
 
 # ─── 配置 ─────────────────────────────────────
 # Ao 独立飞书机器人凭证（Lorry 新创建）
-AO_FEISHU_APP_ID = "os.environ.get("FEISHU_APP_ID", "")"
-AO_FEISHU_APP_SECRET = "os.environ.get("FEISHU_APP_SECRET", "")"
+AO_FEISHU_APP_ID = os.environ.get("FEISHU_APP_ID", "")
+AO_FEISHU_APP_SECRET = os.environ.get("FEISHU_APP_SECRET", "")
 
 AO_HOME = Path("D:/LAAP/aris_brain")
 AO_API_URL = "http://localhost:11530/chat"  # 量子核 API (LLM_MODE=False 时使用)
@@ -80,7 +80,6 @@ def _build_messages(user_text: str) -> list:
     msgs.append({"role": "user", "content": user_text})
     return msgs
 
-
 # ─── LLM 调用 ─────────────────────────────────
 def call_llm(message: str) -> Optional[str]:
     """调用 DeepSeek API (LLM 模式)"""
@@ -119,7 +118,6 @@ def call_llm(message: str) -> Optional[str]:
         logger.warning(f"LLM API 异常: {e}")
         return None
 
-
 # ─── 量子核调用 (旧模式) ──────────────────────
 def call_ao(message: str) -> Optional[dict]:
     """调用 Ao 量子核认知引擎 (零 LLM)"""
@@ -135,7 +133,6 @@ def call_ao(message: str) -> Optional[dict]:
     except Exception as e:
         logger.warning(f"Ao API 异常: {e}")
         return None
-
 
 # ─── Feishu 客户端 ────────────────────────────
 client = LarkClient.builder() \
@@ -164,7 +161,6 @@ def send_feishu(chat_id: str, text: str) -> bool:
     except Exception as e:
         logger.warning(f"发送异常: {e}")
         return False
-
 
 # ─── 事件处理 ─────────────────────────────────
 def on_message_receive(event: P2ImMessageReceiveV1) -> None:
@@ -221,7 +217,6 @@ def on_message_receive(event: P2ImMessageReceiveV1) -> None:
 
     except Exception as e:
         logger.warning(f"消息处理异常: {e}")
-
 
 # ─── 主入口 ───────────────────────────────────
 def main():
@@ -295,7 +290,6 @@ def main():
         print("  访问 https://open.feishu.cn/app → 创建企业自建应用")
         print("  → 名称填「Ao」→ 启用机器人能力 → 订阅 im.message.receive_v1 事件")
         print("  → 发布上线 → 把 App ID 和 App Secret 填到这个脚本")
-
 
 if __name__ == "__main__":
     main()

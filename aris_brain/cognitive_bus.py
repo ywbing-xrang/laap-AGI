@@ -42,7 +42,6 @@ RouteDecision = Literal[
     "error",         # 读取出错
 ]
 
-
 class CognitiveBus:
     """认知总线 — 连接 psi_core 引擎和 LLM 输出管道。"""
 
@@ -455,13 +454,11 @@ class CognitiveBus:
             f"last_cycle={self._last_psi_cycle}"
         )
 
-
 # ════════════════════════════════════════════════════════════
 # 便捷接口（供 aris_cognitive_bridge.py 调用）
 # ════════════════════════════════════════════════════════════
 
 _bus_instance: Optional[CognitiveBus] = None
-
 
 def get_bus() -> CognitiveBus:
     """获取/创建全局 CognitiveBus 实例。"""
@@ -469,7 +466,6 @@ def get_bus() -> CognitiveBus:
     if _bus_instance is None:
         _bus_instance = CognitiveBus()
     return _bus_instance
-
 
 def route_message(user_message: str, timeout_ms: float = 50.0) -> Dict[str, Any]:
     """便捷接口：路由一条消息。"""

@@ -178,7 +178,7 @@ class MobileSyncHandler(BaseHTTPRequestHandler):
         try:
             from state_snapshot import compute_health_score
             return compute_health_score()
-        except:
+        except ImportError:
             return {"total": 0, "error": "unavailable"}
 
     def _get_mobile_status(self) -> dict:
@@ -556,7 +556,7 @@ class MobileSyncHandler(BaseHTTPRequestHandler):
                 "mobile_battery": mobile.get("battery", 100),
             })
             html = html.replace("__STATE__", state_json)
-        except:
+        except (KeyError, TypeError, ValueError):
             html = html.replace("__STATE__", "{}")
         self._html(html)
 

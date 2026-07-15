@@ -32,7 +32,11 @@ from typing import Dict, List, Optional, Tuple, Any, Set, Callable
 from pathlib import Path
 from dataclasses import dataclass, field
 from collections import defaultdict, deque, Counter
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
 
 logger = logging.getLogger("aris_lm_v5")
 
@@ -250,7 +254,6 @@ class ChineseTokenizer:
         
         return tokens
 
-
 # ════════════════════════════════════════════════════════════
 # 第2层: 依存句法分析器
 # ════════════════════════════════════════════════════════════
@@ -397,7 +400,6 @@ class DependencyParser:
                 return i
         return None
 
-
 # ════════════════════════════════════════════════════════════
 # 第3层: 语义角色标注与语义帧
 # ════════════════════════════════════════════════════════════
@@ -539,7 +541,6 @@ class SemanticRoleLabeler:
             score *= max(0.5, 1.0 - unk_count / len(tokens))
         
         return min(1.0, score)
-
 
 # ════════════════════════════════════════════════════════════
 # 第4层: 概念图 — 语义锚定
@@ -812,7 +813,6 @@ class ConceptGraph:
         sim = float(np.dot(n1.embedding, n2.embedding))
         return sim > 0.5
 
-
 # ════════════════════════════════════════════════════════════
 # 第5层: 语义组合引擎
 # ════════════════════════════════════════════════════════════
@@ -1027,7 +1027,6 @@ class SemanticComposer:
         
         return concepts[:5]
 
-
 # ════════════════════════════════════════════════════════════
 # 第6层: 自验证系统
 # ════════════════════════════════════════════════════════════
@@ -1113,7 +1112,6 @@ class SelfVerifier:
         
         return f"你是说「{raw[:30]}」吗？我理解得对吗？"
 
-
 # ════════════════════════════════════════════════════════════
 # 第7层: 上下文/语篇状态
 # ════════════════════════════════════════════════════════════
@@ -1164,7 +1162,6 @@ class DiscourseState:
             'user_mood': last.get('emotion'),
             'mood_trend': self.user_mood_trend[-5:],
         }
-
 
 # ════════════════════════════════════════════════════════════
 # 第8层: 语义驱动回应生成器
@@ -1502,7 +1499,6 @@ class SemanticResponseGenerator:
         
         return None
 
-
 # ════════════════════════════════════════════════════════════
 # ArisLM v5 — 主引擎
 # ════════════════════════════════════════════════════════════
@@ -1591,7 +1587,6 @@ class ArisLMv5:
         
         return response
 
-
 # ════════════════════════════════════════════════════════════
 # 快速接口
 # ════════════════════════════════════════════════════════════
@@ -1609,7 +1604,6 @@ def aris_say(message: str) -> str:
 
 def aris_understand(message: str) -> dict:
     return get_v5().understand(message)
-
 
 # ════════════════════════════════════════════════════════════
 # 自测

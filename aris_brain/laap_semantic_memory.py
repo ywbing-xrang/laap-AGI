@@ -22,7 +22,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
 
 logger = logging.getLogger(__name__)
 
@@ -32,13 +36,11 @@ MEMORY_PATH = BRAIN_DIR / "laap_semantic_memory.json"
 DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
 DEFAULT_EMBEDDING_DIM = 1536
 
-
 class EmbeddingProvider:
     """Base class for embedding providers."""
 
     def embed(self, texts: List[str]) -> List[List[float]]:
         raise NotImplementedError
-
 
 class OpenAIEmbeddingProvider(EmbeddingProvider):
     """Use OpenAI-compatible API for embeddings."""
@@ -69,7 +71,6 @@ class OpenAIEmbeddingProvider(EmbeddingProvider):
         data = resp.json()
         return [item["embedding"] for item in data["data"]]
 
-
 class SentenceTransformersProvider(EmbeddingProvider):
     """Local sentence-transformers model."""
 
@@ -80,7 +81,6 @@ class SentenceTransformersProvider(EmbeddingProvider):
 
     def embed(self, texts: List[str]) -> List[List[float]]:
         return self.model.encode(texts, convert_to_numpy=True).tolist()
-
 
 class TfidfEmbeddingProvider(EmbeddingProvider):
     """Pure-numpy TF-IDF embeddings. Works without torch/sklearn."""
@@ -133,7 +133,6 @@ class TfidfEmbeddingProvider(EmbeddingProvider):
             vectors.append(vec.tolist())
         return vectors
 
-
 class KeywordEmbeddingProvider(EmbeddingProvider):
     """Fallback: bag-of-words pseudo-embeddings. Not semantic but deterministic."""
 
@@ -158,7 +157,6 @@ class KeywordEmbeddingProvider(EmbeddingProvider):
             vectors.append(vec.tolist())
         return vectors
 
-
 # ═══════════════════════════════════════════════════════════════════
 # Vector database backends (pluggable)
 # ═══════════════════════════════════════════════════════════════════
@@ -177,7 +175,6 @@ class MemoryBackend:
 
     def list_all(self, limit: int) -> List[Dict]:
         raise NotImplementedError
-
 
 class JsonMemoryBackend(MemoryBackend):
     """Default JSON-file backend (no extra dependencies)."""
@@ -233,7 +230,6 @@ class JsonMemoryBackend(MemoryBackend):
     def list_all(self, limit: int) -> List[Dict]:
         return [{"id": m["id"], "text": m["text"], "timestamp": m["timestamp"]}
                 for m in self.load()[-limit:]]
-
 
 class ChromaMemoryBackend(MemoryBackend):
     """ChromaDB persistent vector-store backend.
@@ -352,7 +348,6 @@ class ChromaMemoryBackend(MemoryBackend):
             logger.warning(f"ChromaDB list failed: {e}")
             return []
 
-
 def _get_vector_db_backend(path: Path) -> MemoryBackend:
     """Choose vector database backend based on env and availability."""
     backend_name = os.environ.get("LAAP_VECTOR_DB", "json").lower()
@@ -366,7 +361,6 @@ def _get_vector_db_backend(path: Path) -> MemoryBackend:
         except Exception as e:
             logger.warning(f"ChromaDB backend requested but unavailable: {e}; falling back to JSON")
     return JsonMemoryBackend(path)
-
 
 def _get_embedding_provider() -> EmbeddingProvider:
     """Return best available embedding provider."""
@@ -383,7 +377,6 @@ def _get_embedding_provider() -> EmbeddingProvider:
 
     logger.warning("Using pure-numpy TF-IDF embeddings (no torch required)")
     return TfidfEmbeddingProvider()
-
 
 class LaapSemanticMemory:
     def __init__(self, path: Path = MEMORY_PATH):
@@ -480,10 +473,8 @@ class LaapSemanticMemory:
     def list_all(self, limit: int = 100) -> List[Dict]:
         return self.backend.list_all(limit=limit)
 
-
 # Module-level singleton
 _MEMORY: Optional[LaapSemanticMemory] = None
-
 
 def get_memory() -> LaapSemanticMemory:
     global _MEMORY
@@ -491,10 +482,8 @@ def get_memory() -> LaapSemanticMemory:
         _MEMORY = LaapSemanticMemory()
     return _MEMORY
 
-
 def add_memory(text: str, meta: Optional[Dict] = None) -> str:
     return get_memory().add(text, meta)
-
 
 def recall_memory(query: str, top_k: int = 5, min_score: float = 0.0) -> List[Dict]:
     return get_memory().recall(query, top_k, min_score)

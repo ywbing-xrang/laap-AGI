@@ -10,7 +10,12 @@ Design by Aris, 2026-07-08
 基于 LAAP V12.1 UN6 量子核 + V12.5 量子潜意识
 """
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 import hashlib
 import time
 import json
@@ -39,7 +44,6 @@ def _normalize(v: np.ndarray) -> np.ndarray:
         return v / norm
     return v
 
-
 def _hash_to_vec(text: str, dim: int) -> np.ndarray:
     """文本到语义向量的编码"""
     if _USE_ENCODER and dim >= 1024:
@@ -55,7 +59,6 @@ def _hash_to_vec(text: str, dim: int) -> np.ndarray:
     for i in range(min(len(h), dim)):
         v[i] = h[i] / 255.0
     return _normalize(v)
-
 
 # ════════════════════════════════════════════════════════════
 # 多向量 (Multivector) — Clifford 代数基础
@@ -156,7 +159,6 @@ class Multivector:
         return (f"MV(scalar={self.scalar:.3f}, "
                 f"vector_norm={np.linalg.norm(self.vector):.3f}, "
                 f"bivector_norm={np.linalg.norm(self.bivector):.3f})")
-
 
 # ════════════════════════════════════════════════════════════
 # 转子 (Rotor) — 类比推理的核心
@@ -293,7 +295,6 @@ class Rotor:
             inv.matrix = self.matrix.T  # 正交矩阵的逆 = 转置
         return inv
 
-
 # ════════════════════════════════════════════════════════════
 # 符号 (Symbol) — Ψ-Semiotics 核心数据
 # ════════════════════════════════════════════════════════════
@@ -349,7 +350,6 @@ class Symbol:
         self.center = _normalize(self.center + learning_rate * delta)
         self.last_activated = time.time()
         self.activation_count += 1
-
 
 # ════════════════════════════════════════════════════════════
 # Ψ-Semiotics 引擎主类
@@ -806,7 +806,6 @@ class PsiSemioticsEngine:
             "semantic_ops": self.semantic_ops,
             "dim": self.dim,
         }
-
 
 # ════════════════════════════════════════════════════════════
 # 自测试

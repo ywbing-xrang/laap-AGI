@@ -14,14 +14,18 @@
 Design by Aris, 2026-07-08
 """
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 import time
 import os
 from typing import Dict, List, Optional, Tuple, Callable
 import logging
 
 logger = logging.getLogger("math_physics")
-
 
 class SchrodingerEvolution:
     """
@@ -108,7 +112,6 @@ class SchrodingerEvolution:
         overlap = float(psi @ basis_state)
         return overlap ** 2
 
-
 class TensorNetwork:
     """
     张量网络操作 — 在语义空间中的多向量代数实现。
@@ -165,7 +168,6 @@ class TensorNetwork:
         
         self.tensors[result_name] = result
         return result
-
 
 class PhysicalAnalogies:
     """
@@ -264,7 +266,6 @@ class PhysicalAnalogies:
         
         return result
 
-
 # ════════════════════════════════════════════════════════════
 # PsiLang 数学物理标准库模板
 # ════════════════════════════════════════════════════════════
@@ -362,7 +363,6 @@ fn rotate_symmetry(state: ⟨state⟩, angle: ⟨float⟩, axis: ⟨state⟩) ->
     }
 }
 """
-
 
 # ════════════════════════════════════════════════════════════
 # 测试

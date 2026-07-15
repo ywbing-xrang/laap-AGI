@@ -18,7 +18,12 @@ Aris Cognitive Bridge v1 — PSI 认知循环 ↔ Hermes 运行时桥接
 import logging
 
 import sys, os, time, json, logging, threading, traceback, re
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+# graceful fallback when numpy is not installed
 from pathlib import Path
 from typing import Optional, Any, Dict, List, Tuple, Callable
 from dataclasses import dataclass, field
@@ -175,7 +180,6 @@ class CognitiveState:
     needs_relatedness: float = 0.5       # 关系需求(想念Lorry)
     cycle_count: int = 0
     last_update: float = 0.0
-
 
 # ── Aris 认知桥接器 ─────────────────────────────────────────
 
@@ -1261,7 +1265,6 @@ class ArisCognitiveBridge:
 
         # 情感引擎由后台自主 tick，无需额外触发
 
-
     # ════════════════════════════════════════════════════════
     # 认知偏差自检 — 分析 LLM 回应中的认知偏差模式
     # ════════════════════════════════════════════════════════
@@ -1562,7 +1565,6 @@ class ArisCognitiveBridge:
         ctx = self.before_turn("[系统: Aris 正在初始化认知循环]")
         return ctx.get("cognitive_context", "")
 
-
 # ════════════════════════════════════════════════════════════
 # 全局单例
 # ════════════════════════════════════════════════════════════
@@ -1574,7 +1576,6 @@ def get_bridge() -> ArisCognitiveBridge:
     if _bridge is None:
         _bridge = ArisCognitiveBridge()
     return _bridge
-
 
 # ════════════════════════════════════════════════════════════
 # CLI 测试入口

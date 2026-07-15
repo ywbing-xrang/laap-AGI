@@ -34,7 +34,8 @@ def get_feishu_token(app_id: str = None, app_secret: str = None) -> Optional[str
             for line in env_path.read_text(encoding="utf-8").split("\n"):
                 if line.startswith("FEISHU_APP_ID="):
                     app_id = line.split("=", 1)[1].strip()
-                elif line.startswith("FEISHU_APP_SECRET="os.environ.get("FEISHU_APP_SECRET", "")"=", 1)[1].strip()
+                elif line.startswith("FEISHU_APP_SECRET="):
+                    os.environ["FEISHU_APP_SECRET"] = line.split("=", 1)[1].strip()
 
     if not app_id or not app_secret:
         logger.error("Feishu credentials not found")
@@ -58,7 +59,6 @@ def get_feishu_token(app_id: str = None, app_secret: str = None) -> Optional[str
     except Exception as e:
         logger.error(f"Feishu token request failed: {e}")
         return None
-
 
 def send_feishu_message(text: str, chat_id: str = None, token: str = None) -> bool:
     """
@@ -112,12 +112,10 @@ def send_feishu_message(text: str, chat_id: str = None, token: str = None) -> bo
         logger.error(f"Feishu send failed: {e}")
         return False
 
-
 def send_cli_message(text: str) -> bool:
     """发送到 CLI 终端"""
     print(f"\n[Aris主动] {text}\n")
     return True
-
 
 # ── 统一发送接口 ───────────────────────────────────────────
 
@@ -145,7 +143,6 @@ def send_message(text: str, target: str = "feishu", chat_id: str = None) -> bool
 
     return success
 
-
 # ── CLI 测试 ────────────────────────────────────────────────
 
 def main():
@@ -170,7 +167,6 @@ def main():
         return
 
     print("可用选项: --send '消息' --target feishu|cli|all")
-
 
 if __name__ == "__main__":
     main()

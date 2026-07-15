@@ -1,7 +1,11 @@
 """Internal World Model - trajectory simulator"""
-import numpy as np
-from typing import List, Dict, Optional, Tuple
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
 
+from typing import List, Dict, Optional, Tuple
 
 class InternalWorldModel:
     """Simulates future state trajectories to guide decisions."""

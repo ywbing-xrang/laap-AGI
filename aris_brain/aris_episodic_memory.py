@@ -33,7 +33,6 @@ except ImportError:
 STORE_PATH = _DEFAULT_STORE
 MAX_EPISODES = 5000  # 最多存5000条，防止无限增长
 
-
 class EpisodicMemory:
     """情景记忆 — 存储和检索历史对话案例。"""
 
@@ -51,7 +50,7 @@ class EpisodicMemory:
                     data = json.load(f)
                 self._episodes = data if isinstance(data, list) else data.get("episodes", [])
                 logger.info(f"[EpisodicMemory] 加载: {len(self._episodes)} 条历史")
-            except:
+            except (json.JSONDecodeError, FileNotFoundError):
                 self._episodes = []
 
     def _save(self):
@@ -117,7 +116,6 @@ class EpisodicMemory:
     def get_stats(self) -> Dict:
         return {**self._stats, "total": len(self._episodes)}
 
-
 # ─── 全局单例 ────────────────────────────────────────────
 
 _instance: Optional[EpisodicMemory] = None
@@ -136,7 +134,6 @@ def save_interaction(user_input: str, intent: str, rule: str,
 def find_similar(text: str, top_k: int = 3) -> List[Dict]:
     """便捷接口：找相似案例。"""
     return get_memory().find_similar(text, top_k=top_k)
-
 
 # ════════════════════════════════════════════════════════════
 # EpisodicMemory → RulesEngine 桥接
@@ -183,7 +180,6 @@ def rules_engine_with_memory(text: str) -> Dict[str, Any]:
     )
     
     return result
-
 
 # ════════════════════════════════════════════════════════════
 # 测试

@@ -11,7 +11,7 @@ Verix 全面验证测试 — 迭代扩展版
   7. 整体 metrics 统计
 """
 import sys, os, time
-sys.path.insert(0, "/workspace/laap-AGI")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from laap_brain.verix import get_verix, AgentType, VerificationResult
 

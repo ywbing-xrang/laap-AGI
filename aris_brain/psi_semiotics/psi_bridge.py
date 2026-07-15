@@ -20,7 +20,12 @@
 """
 
 import sys
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
+
 import time
 import logging
 from pathlib import Path
@@ -305,7 +310,6 @@ class PsiSemioticsBridge:
         if self.engine:
             self.engine.load(str(ARIS_BRAIN / "state" / "psi_semiotics.json"))
 
-
 # ════════════════════════════════════════════════════════════
 # PsiLang v3 运行时 — 带符号学能力的升级版 VM
 # ════════════════════════════════════════════════════════════
@@ -478,7 +482,6 @@ class PsiLangV3Runtime:
         
         # 相关性需求维持
         self.needs["relatedness"] = min(1.0, self.needs["relatedness"] + 0.01)
-
 
 # ════════════════════════════════════════════════════════════
 # 简单自测试

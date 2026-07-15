@@ -18,7 +18,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-
 @dataclass
 class MemoryFragment:
     """A single memory fragment."""
@@ -28,7 +27,6 @@ class MemoryFragment:
     topics: List[str] = field(default_factory=list)
     timestamp: float = field(default_factory=time.time)
     fragment_id: str = field(default_factory=lambda: f"mf_{uuid.uuid4().hex[:8]}")
-
 
 class MemoryStore:
     """Minimal fallback memory store."""

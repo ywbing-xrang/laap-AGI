@@ -38,7 +38,6 @@ logger = logging.getLogger("laap.psi_core")
 # 编译的 Rust 二进制文件路径
 PSI_CORE_BINARY = BRAIN_DIR / "psi_jspace_bridge" / "aris_psi_core.exe"
 
-
 class PsiCoreLauncher:
     """
     PSI Core 引擎启动器。
@@ -232,11 +231,9 @@ class PsiCoreLauncher:
         except Exception:
             return None
 
-
 # ── 全局单例 ──
 
 _launcher: Optional[PsiCoreLauncher] = None
-
 
 def get_launcher() -> PsiCoreLauncher:
     """获取全局 PsiCoreLauncher 单例。"""
@@ -245,21 +242,17 @@ def get_launcher() -> PsiCoreLauncher:
         _launcher = PsiCoreLauncher()
     return _launcher
 
-
 def start_psi_core() -> bool:
     """启动 PSI Core（供 integrator 调用）。"""
     return get_launcher().start()
-
 
 def stop_psi_core():
     """停止 PSI Core。"""
     return get_launcher().stop()
 
-
 def psi_core_available() -> bool:
     """检查 PSI Core 是否可用。"""
     return get_launcher().available
-
 
 def psi_core_running() -> bool:
     """检查 PSI Core 是否正在运行。"""

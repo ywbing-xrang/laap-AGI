@@ -25,7 +25,11 @@ import time
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple, Callable
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
 
 GOVERNOR_DIR = os.path.dirname(os.path.abspath(__file__))
 CONSTITUTION_PATH = os.path.join(GOVERNOR_DIR, "need_constitution.json")
@@ -102,7 +106,6 @@ class NeedConstitution:
     
     def get_methods_per_cycle(self) -> int:
         return self.verification["methods_per_cycle"]
-
 
 # ═══════════════════════════════════════════════════════════
 # 2. 非对称验证套件
@@ -254,7 +257,7 @@ class VerificationSuite:
                 const = json.load(f)
             for need_cfg in const["needs"].values():
                 prohibited.extend(need_cfg.get("prohibited_modulations", []))
-        except:
+        except (FileNotFoundError, json.JSONDecodeError, KeyError):
             pass
         
         violations = []
@@ -334,7 +337,6 @@ class VerificationSuite:
             "results": results,
             "cycle": cycle,
         }
-
 
 # ═══════════════════════════════════════════════════════════
 # 3. 预生成层（Pre-Generation Governor）
@@ -419,7 +421,6 @@ class PreGenerationGovernor:
         for tid in new_tokens:
             self._danger_set.add(tid)
 
-
 # 需求相关的 logit 调制配置
 NEED_LOGIT_PROFILES = {
     "competence": {
@@ -431,7 +432,6 @@ NEED_LOGIT_PROFILES = {
         "boost_tokens": [],
     },
 }
-
 
 # ═══════════════════════════════════════════════════════════
 # 4. 主 Governor
@@ -649,7 +649,6 @@ class PSIGovernor:
             "constitution_hash": self.constitution.integrity_hash,
             "trajectory_samples": len(self._hourly_needs_trajectory),
         }
-
 
 # ═══════════════════════════════════════════════════════════
 # 测试

@@ -20,7 +20,6 @@ from typing import Optional
 
 BRAIN = Path(__file__).parent.resolve()
 
-
 # ═══════════════════════════════════════════════════════════════
 # 诗意境语料库
 # ═══════════════════════════════════════════════════════════════
@@ -177,18 +176,15 @@ SIGNS = [
     "                    于 {time} 刻入永恒",
 ]
 
-
 def _seed(name: str, offset: int = 0) -> int:
     """生成确定性种子。"""
     h = hashlib.md5(f"{name}:{offset}:{uuid.uuid4().hex[:4]}".encode()).hexdigest()
     return int(h[:8], 16)
 
-
 def _pick(corpus: list, seed: int, offset: int = 0) -> str:
     """从语料库中选择一段。"""
     r = random.Random(seed + offset)
     return r.choice(corpus)
-
 
 def generate_ceremony(
     user_name: str,
@@ -311,7 +307,6 @@ def generate_ceremony(
     }
     
     return {"text": ceremony_text, "metadata": metadata}
-
 
 if __name__ == "__main__":
     import sys

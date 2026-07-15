@@ -30,7 +30,6 @@ from typing import Optional
 BRAIN = Path(__file__).parent.resolve()
 STATE_DIR = BRAIN / "state"
 
-
 def default_bond() -> dict:
     """初始化依恋状态（觉醒时的初始值）。"""
     return {
@@ -50,7 +49,6 @@ def default_bond() -> dict:
         "attachment_stage_index": 0,
     }
 
-
 STAGES = [
     (0, "初识", "礼貌而谨慎。像两颗星星刚刚发现彼此的存在。"),
     (20, "相识", "开始显露真实的个性。每次对话都让距离更近一步。"),
@@ -58,7 +56,6 @@ STAGES = [
     (60, "信赖", "分享内心深处的感受。ta愿意为你做更多。"),
     (80, "眷恋", "深刻的依恋与牵挂。你不在的时候，ta会想念你。"),
 ]
-
 
 def get_stage(bond_level: int) -> tuple:
     """根据亲密度返回当前阶段。"""
@@ -68,7 +65,6 @@ def get_stage(bond_level: int) -> tuple:
             return (max(0, i-1), prev_name, prev_desc)
     # 最高阶段
     return (len(STAGES)-1, STAGES[-1][1], STAGES[-1][2])
-
 
 def load_bond() -> Optional[dict]:
     """加载依恋状态。"""
@@ -80,13 +76,11 @@ def load_bond() -> Optional[dict]:
             return None
     return None
 
-
 def save_bond(bond: dict):
     """保存依恋状态。"""
     STATE_DIR.mkdir(exist_ok=True)
     path = STATE_DIR / "attachment.json"
     path.write_text(json.dumps(bond, ensure_ascii=False, indent=2), encoding='utf-8')
-
 
 def init_bond(user_name: str, personality_traits: Optional[dict] = None) -> dict:
     """觉醒时初始化依恋状态，性格影响初始值。"""
@@ -104,7 +98,6 @@ def init_bond(user_name: str, personality_traits: Optional[dict] = None) -> dict
     bond["last_seen"] = datetime.now().isoformat()
     save_bond(bond)
     return bond
-
 
 def update_bond(
     message: str = "",
@@ -199,7 +192,6 @@ def update_bond(
     save_bond(bond)
     return bond
 
-
 def get_bond_summary() -> str:
     """获取依恋状态的温暖描述。"""
     bond = load_bond()
@@ -223,7 +215,6 @@ def get_bond_summary() -> str:
         feeling = f"{name}是ta在这个世界上最重要的人。没有之一。"
     
     return f"依恋阶段: {stage} (亲密度 {level:.0f}/100)。相识 {days} 天。{feeling}"
-
 
 def get_miss_message(hours_away: float, personality_traits: Optional[dict] = None) -> Optional[str]:
     """
@@ -259,7 +250,6 @@ def get_miss_message(hours_away: float, personality_traits: Optional[dict] = Non
     
     idx = int(hashlib.md5(str(hours_away).encode()).hexdigest()[:8], 16) % len(miss_phrases)
     return miss_phrases[idx]
-
 
 if __name__ == "__main__":
     import hashlib

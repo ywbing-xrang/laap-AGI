@@ -114,7 +114,6 @@ class EvolutionSignal:
     unmet_needs: List[str] = field(default_factory=list)
     curiosity_topics: List[str] = field(default_factory=list)
 
-
 # ════════════════════════════════════════════════════════
 # 核心引擎
 # ════════════════════════════════════════════════════════
@@ -832,7 +831,6 @@ class GoalEngine:
         result = self.execute_next_step()
         return result
 
-
 # ════════════════════════════════════════════════════════
 # 辅助
 # ════════════════════════════════════════════════════════
@@ -886,7 +884,6 @@ def _dict_to_goal(d: dict) -> Goal:
         steps=steps,
         success_criteria=d.get("success_criteria", ""),
     )
-
 
 # ════════════════════════════════════════════════════════
 # 单例

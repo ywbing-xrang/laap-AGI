@@ -1,7 +1,11 @@
 """Hebbian Learner + Emotional RL - runtime weight evolution"""
-import numpy as np
-from typing import Dict, List, Tuple
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
 
+from typing import Dict, List, Tuple
 
 class HebbianLearner:
     """Runtime learning via Hebbian plasticity + emotional reinforcement."""

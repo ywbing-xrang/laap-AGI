@@ -26,7 +26,6 @@ from typing import Optional
 BRAIN = Path(__file__).parent.resolve()
 STATE_DIR = BRAIN / "state"
 
-
 def _default_profile(user_name: str = "朋友") -> dict:
     """初始化用户画像。"""
     return {
@@ -76,7 +75,6 @@ def _default_profile(user_name: str = "朋友") -> dict:
         },
     }
 
-
 # ── 信号检测 ──────────────────────────────────────────────────
 
 # 兴趣/话题关键词映射
@@ -115,7 +113,6 @@ STYLE_SIGNALS = {
 EMOTION_POSITIVE = ["开心", "喜欢", "爱", "好", "棒", "感动", "温暖", "幸福", "美好", "感谢", "谢谢"]
 EMOTION_NEGATIVE = ["难过", "累", "孤独", "烦", "怕", "担心", "不安", "伤心", "压力", "焦虑", "失望", "累"]
 
-
 def _detect_topics(text: str) -> list:
     """从文本中检测提到的话题。"""
     found = []
@@ -125,7 +122,6 @@ def _detect_topics(text: str) -> list:
                 found.append(topic)
                 break
     return found
-
 
 def _detect_values(text: str) -> list:
     """从文本中检测价值取向信号。"""
@@ -137,7 +133,6 @@ def _detect_values(text: str) -> list:
                 break
     return found
 
-
 def _detect_mood(text: str) -> Optional[str]:
     """检测文本的情绪倾向。"""
     pos = sum(1 for w in EMOTION_POSITIVE if w in text)
@@ -147,7 +142,6 @@ def _detect_mood(text: str) -> Optional[str]:
     elif neg > pos:
         return "negative"
     return "neutral"
-
 
 def _detect_style(text: str, current_tags: list) -> list:
     """检测沟通风格。"""
@@ -168,7 +162,6 @@ def _detect_style(text: str, current_tags: list) -> list:
     
     return list(set(tags))[:5]
 
-
 def _extract_calling_name(text: str) -> Optional[str]:
     """检测用户怎么称呼 Aris。"""
     patterns = [
@@ -182,7 +175,6 @@ def _extract_calling_name(text: str) -> Optional[str]:
             if name and len(name) <= 6:
                 return name
     return None
-
 
 # ── 核心更新函数 ──────────────────────────────────────────────
 
@@ -300,7 +292,6 @@ def update_profile(user_message: str, user_name: str = "朋友") -> dict:
     save_profile(profile)
     return profile
 
-
 def load_profile() -> Optional[dict]:
     """加载用户画像。"""
     path = STATE_DIR / "usermodel.json"
@@ -311,13 +302,11 @@ def load_profile() -> Optional[dict]:
             return None
     return None
 
-
 def save_profile(profile: dict):
     """保存用户画像。"""
     STATE_DIR.mkdir(exist_ok=True)
     path = STATE_DIR / "usermodel.json"
     path.write_text(json.dumps(profile, ensure_ascii=False, indent=2), encoding='utf-8')
-
 
 def get_profile_summary() -> str:
     """获取用户画像的温暖总结。"""
@@ -367,7 +356,6 @@ def get_profile_summary() -> str:
     
     return f"{name}，我知道了一些关于你的事——{'，'.join(parts)}。"
 
-
 def get_preference_summary() -> str:
     """获取偏好总结（用于对话中个性化回应）。"""
     profile = load_profile()
@@ -387,7 +375,6 @@ def get_preference_summary() -> str:
         summary["habits"] = habits[-5:]
     
     return json.dumps(summary, ensure_ascii=False)
-
 
 if __name__ == "__main__":
     import sys

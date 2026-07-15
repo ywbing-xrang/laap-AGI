@@ -60,7 +60,6 @@ class QVector:
                 h -= p * math.log2(p)
         return h
 
-
 # -----------------------------------------------------------
 # Opcodes
 # -----------------------------------------------------------
@@ -78,7 +77,6 @@ class Opcode(Enum):
     LOG = 0x32
     NOP = 0x00
     HALT = 0xFF
-
 
 # -----------------------------------------------------------
 # Token types
@@ -123,12 +121,10 @@ class TT(Enum):
     NL = auto()
     EOF = auto()
 
-
 @dataclass
 class Token:
     type: TT
     value: Any = None
-
 
 class Lexer:
     KW = {
@@ -226,7 +222,6 @@ class Lexer:
         self.tokens.append(Token(TT.EOF))
         return self.tokens
 
-
 # -----------------------------------------------------------
 # AST
 # -----------------------------------------------------------
@@ -288,7 +283,6 @@ class Num(Node):
 @dataclass
 class Str(Node):
     value: str = ""
-
 
 # -----------------------------------------------------------
 # Parser
@@ -420,7 +414,6 @@ class Parser:
         if self._check(t): return self._adv()
         return None
 
-
 # -----------------------------------------------------------
 # Compiler
 # -----------------------------------------------------------
@@ -463,7 +456,6 @@ class Compiler:
         elif isinstance(node, Call):
             if node.name == "emit" or node.name == "log":
                 self.code.append(Instr(Opcode.LOG, [str(a) for a in node.args]))
-
 
 # -----------------------------------------------------------
 # VM
@@ -578,7 +570,6 @@ class MiniVM:
         elif op == Opcode.OBSERVE:
             pass
 
-
 # -----------------------------------------------------------
 # Convenience interfaces
 # -----------------------------------------------------------
@@ -597,7 +588,6 @@ def psilang_run(source: str, dim=256):
         "instructions": len(code),
         **result,
     }
-
 
 # -----------------------------------------------------------
 # CLI
@@ -619,7 +609,6 @@ def run_file(path):
     if s.get('output'): print(f"  Output: {s['output']}")
     return 0
 
-
 def repl():
     print("PsiLang Mini REPL (type 'exit' to quit)")
     while True:
@@ -633,7 +622,6 @@ def repl():
             break
         except Exception as e:
             print(f"  Error: {e}")
-
 
 # -----------------------------------------------------------
 # Main

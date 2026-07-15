@@ -334,20 +334,4 @@ laap-verticals
 | `aris_brain/aris_fusion_engine.py`（如含高级 NLP） | `laap-enterprise/plugins/advanced_nlp` | 高级能力 |
 | 高级物种库/模板（当前未公开） | `laap-species-library` | 核心商业资产 |
 | 云端同步/联邦学习逻辑 | `laap-cloud/control_plane` | SaaS 专属 |
-| 行业专有规则 | `laap-verticals/<industry>` | 垂直方案 |
-
----
-
-## 10. 风险与注意事项
-
-1. **协议传染性**: 若商业代码引用了 GPL 代码，需确保合规，避免被迫开源。
-2. **贡献者权利**: 迁移前确认相关代码的知识产权清晰，已签署 CLA。
-3. **社区关系**: 拆分时要避免让社区感到"被背叛"，应在 README 中透明说明 Open Core 策略。
-4. **版本兼容**: 社区版 API 变更需考虑对商业仓库的影响，建议定义稳定接口。
-
----
-
-**下一步行动**:
-1. 确认本规划后，创建 4 个私有仓库的 GitHub 空仓库。
-2. 为每个私有仓库初始化 `pyproject.toml`、`.gitignore`、`LICENSE.md`（商业授权）。
-3. 将 `laap-AGI` 中标记为商业版的功能逐步迁移。
+| 行业专有规则 | `laap-verticals/` | 垂直方案 | --- ## 10. 风险与注意事项 1. **协议传染性**: 若商业代码引用了 GPL 代码，需确保合规，避免被迫开源。 2. **贡献者权利**: 迁移前确认相关代码的知识产权清晰，已签署 CLA。 3. **社区关系**: 拆分时要避免让社区感到"被背叛"，应在 README 中透明说明 Open Core 策略。 4. **版本兼容**: 社区版 API 变更需考虑对商业仓库的影响，建议定义稳定接口。 --- **下一步行动**: 1. 确认本规划后，创建 4 个私有仓库的 GitHub 空仓库。 2. 为每个私有仓库初始化 `pyproject.toml`、`.gitignore`、`LICENSE.md`（商业授权）。 3. 将 `laap-AGI` 中标记为商业版的功能逐步迁移。

@@ -13,7 +13,11 @@ import os
 import sys
 from typing import Dict, Optional, Tuple
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    from laap.agi.numpy_fallback import ndarray as _ndarray_fb
+    import laap.agi.numpy_fallback as np
 
 GOVERNOR_DIR = os.path.dirname(os.path.abspath(__file__))
 BRIDGE_DIR = os.path.join(GOVERNOR_DIR, "..")
@@ -27,14 +31,12 @@ _governor_instance = None
 
 NEED_NAMES = ["competence", "autonomy", "relatedness", "certainty", "growth"]
 
-
 def get_governor() -> PSIGovernor:
     """获取 Governor 全局单例"""
     global _governor_instance
     if _governor_instance is None:
         _governor_instance = PSIGovernor()
     return _governor_instance
-
 
 def govern_cognitive_cycle(
     output_text: str,
@@ -61,7 +63,6 @@ def govern_cognitive_cycle(
         proposed_needs_update=proposed_needs_update,
     )
 
-
 def govern_sampling_logits(
     logits: np.ndarray,
     needs: Dict[str, float]
@@ -76,18 +77,15 @@ def govern_sampling_logits(
     gov = get_governor()
     return gov.govern_logits(logits, needs)
 
-
 def run_audit_if_needed(force: bool = False) -> Dict:
     """每小时审计调度"""
     gov = get_governor()
     return gov.run_hourly_audit(force=force)
 
-
 def get_governor_preamble() -> str:
     """获取 Governor 状态前缀"""
     gov = get_governor()
     return gov.get_mode_preamble()
-
 
 def update_psi_state_with_governor(state_path: str) -> None:
     """将 Governor 状态同步到 psi_state.json"""
@@ -101,7 +99,6 @@ def update_psi_state_with_governor(state_path: str) -> None:
                 json.dump(state, f, ensure_ascii=False, indent=2)
         except Exception:
             pass
-
 
 def check_need_constitution(
     need_name: str,
@@ -120,7 +117,6 @@ def check_need_constitution(
     """
     gov = get_governor()
     return gov.constitution.check_need_update(need_name, old_val, new_val, source)
-
 
 # ═══════════════════════════════════════════════════════════
 # 对 psi_bridge.py 的补丁钩子
@@ -165,7 +161,6 @@ def patch_psi_bridge():
     
     PsiBridge._update_needs_from_input = patched_update
     return True
-
 
 # ═══════════════════════════════════════════════════════════
 # 测试
