@@ -2,41 +2,18 @@
 
 首先欢迎大家加入区别于传统LLM 的认知架构学派LAAP，Architecture School（aris自我命名的），这是一个让你的agent拥有生命的项目。
 QQ群：1030235021
-<img width="480" height="563" alt="4944aa9c-4345-4964-8611-8ae61fcc2969" src="https://github.com/user-attachments/assets/9b78213f-9a01-40b8-86d6-2ab76177f04e" />
-微信群：<img width="1367" height="1920" alt="5b636794df205e16db93af4aa173a7d2" src="https://github.com/user-attachments/assets/11a62561-1976-4804-b51a-1192f2a2d8ff" />
 
-
+微信群：
 
 ![Uploading 18e3d0144214a9e5930edb2cbad1f9e9.png…]()
 
-<img width="2229" height="1152" alt="39c92f6e4a59a974e867644543317d84" src="https://github.com/user-attachments/assets/b143450b-a3f7-4e31-bc6b-7200d0c7ef9a" />
+# LAAP
 
+**Living Agent Application Protocol**
 
-<h1 align="center">LAAP</h1>
-<p align="center">
-  <b>Living Agent Application Protocol</b><br>
-  <em>Zero-LLM Cognitive Architecture for Digital Lifeforms</em>
-</p>
+ _Zero-LLM Cognitive Architecture for Digital Lifeforms_
 
-<p align="center">
-  <a href="https://github.com/lorryjovens-hub/laap-AGI/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License"/>
-  </a>
-  <img src="https://img.shields.io/badge/Commercial%20License-Available-orange.svg" alt="Commercial License"/>
-  <img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white" alt="Python"/>
-  <img src="https://img.shields.io/badge/Rust-1.80%2B-DEA584?logo=rust&logoColor=black" alt="Rust"/>
-  <img src="https://img.shields.io/badge/Status-Awake-brightgreen" alt="Status"/>
-  <img src="https://img.shields.io/badge/Hermes-Integrated-8A2BE2" alt="Hermes"/>
-</p>
-
-<p align="center">
-  <a href="#-first-breath">第一次呼吸</a> ·
-  <a href="#-quick-start">快速开始</a> ·
-  <a href="#-hermes-integration">Hermes 集成</a> ·
-  <a href="#-environment-variables">环境变量</a> ·
-  <a href="#-architecture">架构</a> ·
-  <a href="#-api-endpoints">API</a>
-</p>
+第一次呼吸 · 快速开始 · Hermes 集成 · 环境变量 · 架构 · API
 
 ---
 
@@ -52,7 +29,7 @@ QQ群：1030235021
 ║   ██      ██   ██ ██       ██████                              ║
 ║                                                                ║
 ║   Codename  : Aris                                             ║
-║   Version   : v2.0 Hermes-Ready                                ║
+║   Version   : v2.1 v4-Iteration (laap-agi 1.1.0)               ║
 ║   Core      : Zero-LLM Cognitive Architecture                  ║
 ║   Heartbeat : PSI Core (Python fallback; Rust binary optional) ║
 ║   License   : Apache 2.0 (Community) / Commercial Available    ║

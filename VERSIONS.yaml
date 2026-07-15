@@ -4,9 +4,9 @@
 # Hermes 版本使用 semantic versioning (major.minor.patch)。
 
 laap:
-  version: "1.0.0"
-  release_date: "2026-07-11"
-  description: "Lifeform Architecture for Autonomous Psyche — cognitive engine"
+  version: "1.1.0"
+  release_date: "2026-07-15"
+  description: "Lifeform Architecture for Autonomous Psyche — cognitive engine (v4 iteration: enhanced core, verix anchors, numpy fallback)"
 
 hermes_compatibility:
   # LAAP 1.0.x 兼容 Hermes 0.18.x
