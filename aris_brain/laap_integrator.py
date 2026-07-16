@@ -424,12 +424,12 @@ class LaapIntegrator:
             return False
 
     def load_self_evolve(self) -> bool:
-        """加载自进化+自愈合"""
+        """加载自进化+自愈合 (RSI 引擎)"""
         try:
-            from laap_brain.self_evolve import SelfEvolveEngine
-            evolve = SelfEvolveEngine()
+            from laap.agi.rsi_engine import RSIMetaEngine
+            evolve = RSIMetaEngine()
             self.modules["self_evolve"] = evolve
-            logger.info("🔄 自进化引擎: 已加载")
+            logger.info("🔄 自进化引擎: 已加载 (RSIMetaEngine)")
             return True
         except Exception as e:
             logger.warning(f"自进化加载失败: {e}")
@@ -438,10 +438,9 @@ class LaapIntegrator:
     def load_heartbeat(self) -> bool:
         """加载生理节律心跳"""
         try:
-            from laap_brain.heartbeat_daemon import Heartbeat
-            hb = Heartbeat()
-            self.modules["heartbeat"] = hb
-            logger.info("💓 心跳: 已创建")
+            from laap.agi.heartbeat_daemon import run_daemon
+            self.modules["heartbeat"] = {"run_daemon": run_daemon}
+            logger.info("💓 心跳守护: 已就绪 (laap.agi.heartbeat_daemon)")
             return True
         except Exception as e:
             logger.warning(f"心跳加载失败: {e}")
@@ -757,16 +756,16 @@ class LaapIntegrator:
             return False
 
     def load_harness_bridge(self) -> bool:
-        """加载 Harness 7层认知代码引擎桥接"""
+        """加载意识整合器 (ConsciousnessHarness)"""
         try:
-            from aris_harness_bridge_v2 import load_harness
-            results = load_harness()
-            if results:
-                logger.info(f"✅ Harness 桥接加载: {sum(1 for v in results.values() if v)}/{len(results)}")
-                return True
-            return False
+            from laap.agi.consciousness_integrator import ConsciousnessHarness
+            harness = ConsciousnessHarness()
+            harness.initialize_personality()
+            self.modules["harness_bridge"] = harness
+            logger.info("✅ 意识整合器: 已加载 (ConsciousnessHarness 22模块)")
+            return True
         except Exception as e:
-            logger.warning(f"⚠️ Harness 桥接加载失败: {e}")
+            logger.warning(f"⚠️ 意识整合器加载失败: {e}")
             return False
 
     def load_all(self) -> Dict[str, str]:
@@ -787,15 +786,16 @@ class LaapIntegrator:
             ("hebbian", self.load_hebbian_learner),
             ("world_model", self.load_internal_world),
             ("runtime_emotion", self.load_runtime_emotion),
-            # 可选扩展（若用户自行补全对应模块则自动加载）
-            # ("identity", self.load_identity_manager),
-            # ("laap_agi", self.load_laap_agi_bridge),
-            # ("self_evolve", self.load_self_evolve),
-            # ("heartbeat", self.load_heartbeat),
-            # ("fusion_v15", self.load_fusion_v15),
-            # ("laap_tools", self.load_laap_tools),
-            # ("voice_cortex", self.load_voice_cortex),
-            # ("harness_bridge", self.load_harness_bridge),
+            # 已恢复的模块（使用仓库内已有的实现）
+            ("self_evolve", self.load_self_evolve),
+            ("heartbeat", self.load_heartbeat),
+            ("harness_bridge", self.load_harness_bridge),
+            # 以下模块缺少依赖文件，暂不可用
+            # ("identity", self.load_identity_manager),       # 缺 identity_manager.py
+            # ("laap_agi", self.load_laap_agi_bridge),         # 缺 agi_bridge.py
+            # ("fusion_v15", self.load_fusion_v15),            # 缺 aris_fusion_v15.py
+            # ("laap_tools", self.load_laap_tools),            # 缺 laap_tools/ 目录
+            # ("voice_cortex", self.load_voice_cortex),        # 缺 voice_cortex.py
         ]
         for name, loader in loaders:
             try:
